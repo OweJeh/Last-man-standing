@@ -11,6 +11,8 @@ import {
   Sparkles,
   Radio,
   Trophy,
+  Wifi,
+  WifiOff,
 } from "lucide-react";
 import { formatGhs } from "@/lib/money";
 import { createClient } from "@/lib/supabase/client";
@@ -84,6 +86,8 @@ export function LiveBroadcastClient({
   const [reducedMotion, setReducedMotion] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
+  const [networkState, setNetworkState] = useState<"connecting" | "live" | "poor">("connecting");
+  const wsSubscribedRef = useRef(false);
   const [finalSixDone, setFinalSixDone] = useState(
     initialRound.status === "completed" && initialWinners.length === 3
   );
@@ -97,9 +101,17 @@ export function LiveBroadcastClient({
   }, []);
 
   const syncFullState = useCallback(async () => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setNetworkState("poor");
+      return;
+    }
+    const startedAt = typeof performance !== "undefined" ? performance.now() : Date.now();
     try {
       const res = await fetch(`/api/live/${round.id}`);
-      if (!res.ok) return;
+      if (!res.ok) {
+        setNetworkState("poor");
+        return;
+      }
       const data = await res.json();
       if (data.round) setRound(data.round);
       if (data.participants) setParticipants(data.participants);
@@ -110,8 +122,14 @@ export function LiveBroadcastClient({
           seenSeqRef.current.add(ev.sequence_number);
         }
       }
+      const elapsed = (typeof performance !== "undefined" ? performance.now() : Date.now()) - startedAt;
+      if (elapsed > 4500) {
+        setNetworkState("poor");
+      } else if (wsSubscribedRef.current) {
+        setNetworkState("live");
+      }
     } catch {
-      // ignore transient network errors
+      setNetworkState("poor");
     }
   }, [round.id]);
 
@@ -120,15 +138,18 @@ export function LiveBroadcastClient({
     if (replayStage !== null && replayStage !== undefined) return;
     if (round.status === "completed" || round.status === "archived") return;
 
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setNetworkState("poor");
+    }
+
     const supabase = createClient();
-    let wsSubscribed = false;
     let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
     const scheduleSync = () => {
       if (debounceTimer) clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => {
         void syncFullState();
-      }, 180);
+      }, 80);
     };
 
     const channel = supabase
@@ -183,7 +204,17 @@ export function LiveBroadcastClient({
         }
       )
       .subscribe((status) => {
-        wsSubscribed = status === "SUBSCRIBED";
+        const isUp = status === "SUBSCRIBED";
+        wsSubscribedRef.current = isUp;
+        if (isUp) {
+          setNetworkState(
+            typeof navigator !== "undefined" && !navigator.onLine ? "poor" : "live"
+          );
+          // Catch up immediately on reconnect in case events were missed while offline
+          void syncFullState();
+        } else if (status === "TIMED_OUT" || status === "CHANNEL_ERROR" || status === "CLOSED") {
+          setNetworkState("poor");
+        }
       });
 
     // Adaptive fallback: 30s safety-net when WebSocket is healthy, 5s if WebSocket fails
@@ -191,22 +222,26 @@ export function LiveBroadcastClient({
     const timer = setInterval(() => {
       if (document.visibilityState !== "visible") return;
       tickCount += 1;
-      if (!wsSubscribed || tickCount % 6 === 0) {
+      if (!wsSubscribedRef.current || tickCount % 6 === 0) {
         void syncFullState();
       }
     }, 5000);
 
     const handleOnline = () => void syncFullState();
+    const handleOffline = () => setNetworkState("poor");
     const handleVisible = () => {
       if (document.visibilityState === "visible") void syncFullState();
     };
     window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
     document.addEventListener("visibilitychange", handleVisible);
 
     return () => {
+      wsSubscribedRef.current = false;
       if (debounceTimer) clearTimeout(debounceTimer);
       clearInterval(timer);
       window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
       document.removeEventListener("visibilitychange", handleVisible);
       supabase.removeChannel(channel);
     };
@@ -316,7 +351,7 @@ export function LiveBroadcastClient({
       }
     >
       {!compact && !embedded && <WinnerCelebrationBanner win={myCelebration} />}
-      <div className={compact ? "h-full overflow-hidden" : embedded ? "space-y-6" : "mx-auto max-w-6xl space-y-6"}>
+      <div className={compact ? "h-full overflow-hidden" : embedded ? "space-y-6" : "mx-auto max-w-[1600px] space-y-6"}>
         {/* Broadcast Header (hidden in compact maximized stream mode) */}
         {!compact && (
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 rounded-xl border border-white/10 bg-[#141414] p-4 sm:p-5">
@@ -329,6 +364,27 @@ export function LiveBroadcastClient({
                 {isReplaying ? `REPLAY · ${displayRound.status.toUpperCase()}` : displayRound.status.toUpperCase()}
               </Badge>
               <span className="font-mono text-xs text-[#999999]">{displayRound.round_code}</span>
+              {!isReplaying &&
+                round.status !== "completed" &&
+                round.status !== "archived" &&
+                networkState === "poor" && (
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#FBBF24]"
+                    title="Your network connection is weak. Live updates may be delayed until your connection recovers."
+                  >
+                    <WifiOff className="h-3 w-3 animate-pulse" />
+                    Bad Network · Delayed
+                  </span>
+                )}
+              {!isReplaying &&
+                round.status !== "completed" &&
+                round.status !== "archived" &&
+                networkState === "live" && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#36B879]/30 bg-[#36B879]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#36B879]">
+                    <Wifi className="h-3 w-3" />
+                    Live Sync
+                  </span>
+                )}
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
               {displayRound.name}
