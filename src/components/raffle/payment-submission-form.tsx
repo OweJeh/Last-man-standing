@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback, useEffect } from "react";
+import React, { useState, useCallback, useEffect, startTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, CheckCircle2, Smartphone, Copy, Check } from "lucide-react";
 import { submitPaymentAction } from "@/app/actions/payments";
@@ -169,7 +169,9 @@ export function PaymentSubmissionForm({
     setSubmitted(true);
     setSenderName("");
     setSenderPhone("");
-    router.refresh();
+    startTransition(() => {
+      router.refresh();
+    });
   };
 
   if (submitted) {

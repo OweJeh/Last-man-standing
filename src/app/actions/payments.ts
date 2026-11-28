@@ -14,23 +14,47 @@ export async function submitPaymentAction(
   input: unknown
 ): Promise<ActionResult<{ id: string }>> {
   try {
-    const user = await getCurrentUser();
-    if (!user) return { ok: false, error: "Please sign in first." };
-
     const parsed = paymentSubmissionSchema.safeParse(input);
     if (!parsed.success) {
       return { ok: false, error: parsed.error.issues[0]?.message || "Check your payment details." };
     }
 
+    const user = await getCurrentUser();
+    if (!user) return { ok: false, error: "Please sign in first." };
+
     const v = parsed.data;
     const supabase = createAdminSupabaseClient();
+    const sixMinutesAgo = new Date(Date.now() - 6 * 60 * 1000).toISOString();
 
-    // Verify round is LIVE
-    const { data: round } = await supabase
-      .from("raffle_rounds")
-      .select("id, status, entry_fee_pesewas, participant_capacity, confirmed_entries_count")
-      .eq("id", v.roundId)
-      .single();
+    // Run all 4 independent validation queries in a single parallel round-trip
+    const [
+      { data: round },
+      { count: recentCount },
+      { data: settings },
+      { count: existingPaymentsCount },
+    ] = await Promise.all([
+      supabase
+        .from("raffle_rounds")
+        .select("id, status, entry_fee_pesewas, participant_capacity, confirmed_entries_count")
+        .eq("id", v.roundId)
+        .single(),
+      supabase
+        .from("payment_submissions")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .gte("created_at", sixMinutesAgo),
+      supabase
+        .from("platform_settings")
+        .select("max_entries_per_user_per_raffle, default_momo_number")
+        .eq("id", 1)
+        .single(),
+      supabase
+        .from("payment_submissions")
+        .select("id", { count: "exact", head: true })
+        .eq("round_id", v.roundId)
+        .eq("user_id", user.id)
+        .in("status", ["pending", "approved", "consumed"]),
+    ]);
 
     if (!round) return { ok: false, error: "Raffle not found." };
     if (round.status !== "live") {
@@ -40,27 +64,12 @@ export async function submitPaymentAction(
       return { ok: false, error: "This raffle is full." };
     }
 
-    // Rate limit: max 4 payment submissions per user every 6 minutes
-    const sixMinutesAgo = new Date(Date.now() - 6 * 60 * 1000).toISOString();
-    const { count: recentCount } = await supabase
-      .from("payment_submissions")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", user.id)
-      .gte("created_at", sixMinutesAgo);
-
     if ((recentCount ?? 0) >= 4) {
       return {
         ok: false,
         error: "Too many attempts. Wait 6 minutes.",
       };
     }
-
-    // Check max entries (3 slots per user per raffle) + admin MoMo number guard
-    const { data: settings } = await supabase
-      .from("platform_settings")
-      .select("max_entries_per_user_per_raffle, default_momo_number")
-      .eq("id", 1)
-      .single();
 
     const normalizedSenderPhone = normalizeLocalGhanaPhone(v.senderPhone);
     const normalizedAdminMomo = normalizeLocalGhanaPhone(settings?.default_momo_number ?? "");
@@ -72,14 +81,6 @@ export async function submitPaymentAction(
     }
 
     const maxEntries = settings?.max_entries_per_user_per_raffle ?? 3;
-
-    const { count: existingPaymentsCount } = await supabase
-      .from("payment_submissions")
-      .select("id", { count: "exact", head: true })
-      .eq("round_id", v.roundId)
-      .eq("user_id", user.id)
-      .in("status", ["pending", "approved", "consumed"]);
-
     if ((existingPaymentsCount ?? 0) >= maxEntries) {
       return {
         ok: false,
@@ -128,10 +129,7 @@ export async function submitPaymentAction(
       return { ok: false, error: "Could not submit payment. Try again." };
     }
 
-    revalidatePath("/dashboard");
-    revalidatePath("/dashboard/payments");
     revalidatePath(`/raffles/${v.roundId}`);
-    revalidatePath("/admin/payments");
     return { ok: true, data: { id: data.id } };
   } catch (err) {
     console.error("[Payment Submit Error]", err);

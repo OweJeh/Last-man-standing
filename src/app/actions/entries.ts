@@ -80,11 +80,6 @@ export async function claimNumberAction(
     }
 
     revalidatePath(`/raffles/${v.roundId}`);
-    revalidatePath("/dashboard");
-    revalidatePath("/dashboard/entries");
-    revalidatePath("/dashboard/payments");
-    revalidatePath("/raffles");
-    revalidatePath("/");
 
     return { ok: true, data: data as RaffleEntry };
   } catch (err) {
