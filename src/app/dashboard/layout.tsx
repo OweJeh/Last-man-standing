@@ -2,18 +2,44 @@ import React from "react";
 import Link from "next/link";
 import { LayoutDashboard, Ticket, CreditCard, User, LogOut, Radio } from "lucide-react";
 import { requireUser, getCurrentProfile } from "@/lib/auth";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { signOutAction } from "@/app/actions/auth";
 import { emailToPhone } from "@/lib/validations";
 import { Wordmark } from "@/components/brand/wordmark";
 import { Button } from "@/components/ui/button";
+import {
+  WinnerCelebrationBanner,
+  type WinnerCelebrationData,
+} from "@/components/raffle/winner-celebration-banner";
 
 export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  await requireUser();
+  const user = await requireUser();
   const profile = await getCurrentProfile();
+  const supabase = await createServerSupabaseClient();
+
+  const { data: latestWin } = await supabase
+    .from("winners")
+    .select("id, round_id, position, display_name, assigned_number, prize_pesewas, raffle_rounds(name)")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const winCelebration: WinnerCelebrationData | null = latestWin
+    ? {
+        id: latestWin.id,
+        round_id: latestWin.round_id,
+        round_name: (latestWin.raffle_rounds as unknown as { name?: string } | null)?.name,
+        position: latestWin.position as 1 | 2 | 3,
+        display_name: latestWin.display_name,
+        assigned_number: latestWin.assigned_number,
+        prize_pesewas: latestWin.prize_pesewas,
+      }
+    : null;
 
   const navItems = [
     { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
@@ -70,7 +96,10 @@ export default async function DashboardLayout({
         </form>
       </aside>
 
-      <main className="flex-1 p-5 sm:p-8 max-w-6xl">{children}</main>
+      <main className="flex-1 p-5 sm:p-8 max-w-6xl">
+        <WinnerCelebrationBanner win={winCelebration} />
+        {children}
+      </main>
     </div>
   );
 }

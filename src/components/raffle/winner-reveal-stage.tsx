@@ -110,6 +110,11 @@ export function WinnerRevealStage({
     () => (reducedMotion ? new Set([1, 2, 3]) : new Set())
   );
   const confettiCanvasRef = useRef<HTMLCanvasElement>(null);
+  const cardRefs = useRef<Record<1 | 2 | 3, HTMLDivElement | null>>({
+    1: null,
+    2: null,
+    3: null,
+  });
   const revealedStartedRef = useRef(false);
   const soundEnabledRef = useRef(soundEnabled);
   soundEnabledRef.current = soundEnabled;
@@ -128,16 +133,29 @@ export function WinnerRevealStage({
       ? confetti.create(confettiCanvasRef.current, { resize: true, useWorker: false })
       : confetti;
 
+    const scrollOnMobile = (pos: 1 | 2 | 3) => {
+      if (compact || typeof window === "undefined" || window.innerWidth >= 768) return;
+      const el = cardRefs.current[pos];
+      if (el) {
+        requestAnimationFrame(() => {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+      }
+    };
+
     const t1 = setTimeout(() => {
       setRevealedPositions((prev) => new Set(prev).add(3));
+      scrollOnMobile(3);
     }, 750);
 
     const t2 = setTimeout(() => {
       setRevealedPositions((prev) => new Set(prev).add(2));
+      scrollOnMobile(2);
     }, 2400);
 
     const t3 = setTimeout(() => {
       setRevealedPositions((prev) => new Set(prev).add(1));
+      scrollOnMobile(1);
       playWinnerFanfare(soundEnabledRef.current);
       fireChampionConfetti(fire);
     }, 4300);
@@ -227,7 +245,13 @@ export function WinnerRevealStage({
               : { opacity: 1, x: 0, scale: 1 };
 
           return (
-            <div key={pos} className="flex flex-col items-stretch">
+            <div
+              key={pos}
+              ref={(el) => {
+                cardRefs.current[pos] = el;
+              }}
+              className="flex flex-col items-stretch"
+            >
               {/* Winner Card */}
               <div
                 className={cn(

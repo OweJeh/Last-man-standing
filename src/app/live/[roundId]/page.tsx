@@ -125,7 +125,7 @@ export default async function LiveRoundPage({
         .order("stage_number", { ascending: true }),
       supabase
         .from("winners")
-        .select("id, round_id, position, display_name, assigned_number, prize_pesewas, created_at")
+        .select("id, round_id, user_id, position, display_name, assigned_number, prize_pesewas, created_at")
         .eq("round_id", roundId)
         .order("position", { ascending: true }),
       supabase
@@ -148,6 +148,7 @@ export default async function LiveRoundPage({
         initialStageResults={(stageResults ?? []) as StageResult[]}
         initialWinners={(winners ?? []) as Winner[]}
         initialEvents={(events ?? []) as RaffleEvent[]}
+        currentUserId={profile.id}
       />
     </div>
   );

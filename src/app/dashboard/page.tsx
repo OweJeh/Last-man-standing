@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Clock } from "lucide-react";
+import { ArrowRight, CheckCircle2, Clock, Trophy } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { formatGhs } from "@/lib/money";
@@ -146,39 +146,52 @@ export default async function DashboardOverviewPage() {
               } | null;
 
               return (
-                <Link key={entry.id} href={`/dashboard/entries/${entry.id}`}>
-                  <Card className="bg-[#141414] border-white/10 hover:border-white/25 transition-colors p-5 flex items-center justify-between">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs text-[#999999]">
-                          {round?.round_code}
-                        </span>
-                        <Badge
-                          variant={
-                            entry.status === "winner"
-                              ? "gold"
-                              : entry.status === "alive"
-                              ? "success"
-                              : "muted"
-                          }
-                        >
-                          {entry.status === "eliminated"
-                            ? `ELIMINATED ROUND ${entry.eliminated_stage}`
-                            : entry.status.toUpperCase()}
-                        </Badge>
+                <Card
+                  key={entry.id}
+                  className="bg-[#141414] border-white/10 hover:border-white/25 transition-colors p-5 flex items-center justify-between gap-3"
+                >
+                  <Link href={`/dashboard/entries/${entry.id}`} className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-xs text-[#999999]">
+                        {round?.round_code}
+                      </span>
+                      <Badge
+                        variant={
+                          entry.status === "winner"
+                            ? "gold"
+                            : entry.status === "alive"
+                            ? "success"
+                            : "muted"
+                        }
+                      >
+                        {entry.status === "eliminated"
+                          ? `ELIMINATED ROUND ${entry.eliminated_stage}`
+                          : entry.status.toUpperCase()}
+                      </Badge>
+                    </div>
+                    <p className="font-display font-bold text-white truncate">
+                      {entry.display_name}
+                    </p>
+                    <p className="text-xs text-[#999999]">
+                      {round?.name} · {formatShortDate(entry.created_at)}
+                    </p>
+                  </Link>
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    {entry.status === "winner" && round?.id && (
+                      <Link href={`/winners/trophy/${round.id}`}>
+                        <Button variant="secondary" size="sm" className="border-[#D8B66B]/40 text-[#D8B66B]">
+                          <Trophy className="h-3.5 w-3.5" />
+                          Trophy
+                        </Button>
+                      </Link>
+                    )}
+                    <Link href={`/dashboard/entries/${entry.id}`}>
+                      <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-white text-[#080808] font-display text-2xl font-bold tabular-nums">
+                        {entry.assigned_number}
                       </div>
-                      <p className="font-display font-bold text-white">
-                        {entry.display_name}
-                      </p>
-                      <p className="text-xs text-[#999999]">
-                        {round?.name} · {formatShortDate(entry.created_at)}
-                      </p>
-                    </div>
-                    <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-white text-[#080808] font-display text-2xl font-bold tabular-nums">
-                      {entry.assigned_number}
-                    </div>
-                  </Card>
-                </Link>
+                    </Link>
+                  </div>
+                </Card>
               );
             })}
           </div>

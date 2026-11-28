@@ -15,6 +15,10 @@ import {
 import { formatGhs } from "@/lib/money";
 import { GridRandomiserArena } from "./grid-randomiser-arena";
 import { FinalSixStage } from "./final-six-stage";
+import {
+  WinnerCelebrationBanner,
+  type WinnerCelebrationData,
+} from "./winner-celebration-banner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type {
@@ -31,6 +35,7 @@ interface LiveBroadcastClientProps {
   initialStageResults: StageResult[];
   initialWinners: Winner[];
   initialEvents: RaffleEvent[];
+  currentUserId?: string;
   embedded?: boolean;
   compact?: boolean;
   replayStage?: number | null;
@@ -43,6 +48,7 @@ export function LiveBroadcastClient({
   initialStageResults,
   initialWinners,
   initialEvents,
+  currentUserId,
   embedded = false,
   compact = false,
   replayStage = null,
@@ -188,11 +194,10 @@ export function LiveBroadcastClient({
     ? stageResults.filter((s) => s.stage_number <= replayStage)
     : stageResults;
 
-  const displayWinners = isReplaying
-    ? replayStage >= totalStages
-      ? winners
-      : []
-    : winners;
+  const displayWinners = React.useMemo(
+    () => (isReplaying ? (replayStage >= totalStages ? winners : []) : winners),
+    [isReplaying, replayStage, totalStages, winners]
+  );
 
   const preFinalResult = displayStageResults.find((s) => s.stage_number === preFinalStageNum);
   const finalStageResult = displayStageResults.find((s) => s.stage_number === totalStages) ?? null;
@@ -208,6 +213,26 @@ export function LiveBroadcastClient({
     ? latestStage.surviving_numbers.length
     : participants.length;
 
+  const myWinRecord = React.useMemo(() => {
+    if (!currentUserId || !finalSixDone) return null;
+    const mine = displayWinners
+      .filter((w) => w.user_id === currentUserId)
+      .sort((a, b) => a.position - b.position);
+    return mine[0] ?? null;
+  }, [currentUserId, finalSixDone, displayWinners]);
+
+  const myCelebration: WinnerCelebrationData | null = myWinRecord
+    ? {
+        id: myWinRecord.id,
+        round_id: round.id,
+        round_name: round.name,
+        position: myWinRecord.position,
+        display_name: myWinRecord.display_name,
+        assigned_number: myWinRecord.assigned_number,
+        prize_pesewas: myWinRecord.prize_pesewas,
+      }
+    : null;
+
   return (
     <div
       ref={containerRef}
@@ -217,6 +242,7 @@ export function LiveBroadcastClient({
           : "min-h-screen bg-[#080808] text-white px-4 py-6 sm:px-6 lg:px-8"
       }
     >
+      {!compact && !embedded && <WinnerCelebrationBanner win={myCelebration} />}
       <div className={compact ? "h-full overflow-hidden" : embedded ? "space-y-6" : "mx-auto max-w-6xl space-y-6"}>
         {/* Broadcast Header (hidden in compact maximized stream mode) */}
         {!compact && (
@@ -353,6 +379,14 @@ export function LiveBroadcastClient({
               </p>
             </div>
             <div className="flex items-center gap-3 shrink-0">
+              {myWinRecord && (
+                <Link href={`/winners/trophy/${round.id}`}>
+                  <Button variant="primary" size="sm">
+                    <Trophy className="h-4 w-4 mr-1" />
+                    My Winner Trophy
+                  </Button>
+                </Link>
+              )}
               <Link href="/winners">
                 <Button variant="ghost" size="sm">
                   <Trophy className="h-4 w-4 mr-1" />
