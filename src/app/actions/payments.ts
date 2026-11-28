@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { assertAdminSession, getCurrentUser } from "@/lib/auth";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
-import { adminPaymentReviewSchema, paymentSubmissionSchema } from "@/lib/validations";
+import { adminPaymentReviewSchema, paymentSubmissionSchema, emailToPhone } from "@/lib/validations";
 import { formatGhs } from "@/lib/money";
 import { sendTemplatedSms } from "@/lib/sms/templates";
 import type { ActionResult } from "./admin-raffles";
@@ -61,19 +61,21 @@ export async function submitPaymentAction(
       };
     }
 
-    // Prevent duplicate transaction reference
-    const normalizedRef = v.transactionReference.trim().toUpperCase();
-    const { data: dup } = await supabase
-      .from("payment_submissions")
-      .select("id")
-      .eq("transaction_reference", normalizedRef)
-      .maybeSingle();
+    // Prevent duplicate transaction reference (skip check when ref is empty)
+    const normalizedRef = v.transactionReference?.trim().toUpperCase() ?? "";
+    if (normalizedRef) {
+      const { data: dup } = await supabase
+        .from("payment_submissions")
+        .select("id")
+        .eq("transaction_reference", normalizedRef)
+        .maybeSingle();
 
-    if (dup) {
-      return {
-        ok: false,
-        error: "This MoMo transaction reference has already been submitted.",
-      };
+      if (dup) {
+        return {
+          ok: false,
+          error: "This MoMo transaction reference has already been submitted.",
+        };
+      }
     }
 
     const { data, error } = await supabase
@@ -176,25 +178,33 @@ export async function reviewPaymentAction(input: unknown): Promise<ActionResult>
       new_value: { status: nextStatus, admin_notes: adminNotes || null },
     });
 
-    // Send Arkesel SMS to the MoMo number used when payment is approved (non-blocking)
-    if (decision === "approve" && payment.sender_phone) {
-      try {
-        const roundRel = payment.raffle_rounds as unknown as {
-          name?: string;
-          entry_fee_pesewas?: number;
-        } | null;
-        const profRel = payment.profiles as unknown as { full_name?: string } | null;
-        const recipientName = payment.sender_name || profRel?.full_name || "Player";
-        const raffleName = roundRel?.name || "Last Man Standing";
-        const amountText = formatGhs(roundRel?.entry_fee_pesewas ?? payment.amount_pesewas);
+    // Send Arkesel SMS when payment is approved.
+    // Prefer the stored sender_phone; fall back to the account's email-derived phone.
+    if (decision === "approve") {
+      const profRel = payment.profiles as unknown as { full_name?: string; email?: string } | null;
+      const smsTarget = (payment.sender_phone && payment.sender_phone.length > 4)
+        ? payment.sender_phone
+        : profRel?.email
+        ? emailToPhone(profRel.email)
+        : null;
+      if (smsTarget) {
+        try {
+          const roundRel = payment.raffle_rounds as unknown as {
+            name?: string;
+            entry_fee_pesewas?: number;
+          } | null;
+          const recipientName = payment.sender_name || profRel?.full_name || "Player";
+          const raffleName = roundRel?.name || "Last Man Standing";
+          const amountText = formatGhs(roundRel?.entry_fee_pesewas ?? payment.amount_pesewas);
 
-        await sendTemplatedSms("payment_approved", payment.sender_phone, {
-          name: recipientName,
-          raffle: raffleName,
-          amount: amountText,
-        });
-      } catch (smsErr) {
-        console.error("[Payment Approved SMS] Dispatch error:", smsErr);
+          await sendTemplatedSms("payment_approved", smsTarget, {
+            name: recipientName,
+            raffle: raffleName,
+            amount: amountText,
+          });
+        } catch (smsErr) {
+          console.error("[Payment Approved SMS] Dispatch error:", smsErr);
+        }
       }
     }
 
