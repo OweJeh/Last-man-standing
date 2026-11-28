@@ -82,7 +82,7 @@ export const paymentSubmissionSchema = z.object({
     .trim()
     .min(2, "Enter the MoMo account name")
     .max(80, "MoMo account name is too long"),
-  senderPhone: z.string().trim().max(20).optional().default(""),
+  senderPhone: ghanaPhoneField,
   transactionReference: z
     .string()
     .trim()

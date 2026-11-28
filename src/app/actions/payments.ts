@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { assertAdminSession, getCurrentUser } from "@/lib/auth";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { adminPaymentReviewSchema, paymentSubmissionSchema, emailToPhone } from "@/lib/validations";
+import { normalizeLocalGhanaPhone } from "@/lib/ghana-phone";
 import { formatGhs } from "@/lib/money";
 import { sendTemplatedSms } from "@/lib/sms/templates";
 import type { ActionResult } from "./admin-raffles";
@@ -38,12 +39,36 @@ export async function submitPaymentAction(
       return { ok: false, error: "This raffle is already full" };
     }
 
+    // Rate limit: max 4 payment submissions per user every 6 minutes
+    const sixMinutesAgo = new Date(Date.now() - 6 * 60 * 1000).toISOString();
+    const { count: recentCount } = await supabase
+      .from("payment_submissions")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .gte("created_at", sixMinutesAgo);
+
+    if ((recentCount ?? 0) >= 4) {
+      return {
+        ok: false,
+        error: "Rate limit reached: you can only submit payment 4 times every 6 minutes. Please wait before trying again.",
+      };
+    }
+
     // Check max entries + pending/approved payments for user in this round
     const { data: settings } = await supabase
       .from("platform_settings")
-      .select("max_entries_per_user_per_raffle")
+      .select("max_entries_per_user_per_raffle, default_momo_number")
       .eq("id", 1)
       .single();
+
+    const normalizedSenderPhone = normalizeLocalGhanaPhone(v.senderPhone);
+    const normalizedAdminMomo = normalizeLocalGhanaPhone(settings?.default_momo_number ?? "");
+    if (normalizedAdminMomo && normalizedSenderPhone === normalizedAdminMomo) {
+      return {
+        ok: false,
+        error: "You cannot enter the receiving admin MoMo number. Enter your own MoMo phone number.",
+      };
+    }
 
     const maxEntries = settings?.max_entries_per_user_per_raffle ?? 3;
 
@@ -86,7 +111,7 @@ export async function submitPaymentAction(
         amount_pesewas: round.entry_fee_pesewas,
         momo_provider: v.momoProvider,
         sender_name: v.senderName,
-        sender_phone: v.senderPhone,
+        sender_phone: normalizedSenderPhone,
         transaction_reference: normalizedRef,
         status: "pending",
       })

@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, CheckCircle2, Smartphone, Copy, Check } from "lucide-react";
 import { submitPaymentAction } from "@/app/actions/payments";
 import { formatGhs } from "@/lib/money";
+import { normalizeLocalGhanaPhone, validateGhanaPhone } from "@/lib/ghana-phone";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
+import { GhanaPhoneInput } from "@/components/ui/ghana-phone-input";
 
 interface PaymentSubmissionFormProps {
   roundId: string;
@@ -16,6 +18,34 @@ interface PaymentSubmissionFormProps {
   defaultMomoNumber: string;
   defaultMomoAccountName: string;
   defaultSenderPhone?: string;
+}
+
+const RATE_LIMIT_MAX = 4;
+const RATE_LIMIT_WINDOW_MS = 6 * 60 * 1000;
+const RATE_LIMIT_STORAGE_KEY = "lms_momo_pay_timestamps";
+
+function getRecentAttemptTimestamps(): number[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(RATE_LIMIT_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    const cutoff = Date.now() - RATE_LIMIT_WINDOW_MS;
+    return parsed.filter((t): t is number => typeof t === "number" && t > cutoff);
+  } catch {
+    return [];
+  }
+}
+
+function recordAttemptTimestamp(): number[] {
+  const next = [...getRecentAttemptTimestamps(), Date.now()];
+  try {
+    window.localStorage.setItem(RATE_LIMIT_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota errors
+  }
+  return next;
 }
 
 /** Strips spaces so "024 000 0000" copies as "0240000000" */
@@ -80,20 +110,53 @@ export function PaymentSubmissionForm({
 }: PaymentSubmissionFormProps) {
   const router = useRouter();
   const [senderName, setSenderName] = useState("");
+  // Intentionally starts empty (no auto-fill) so participant types their MoMo number
+  const [senderPhone, setSenderPhone] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [recentAttempts, setRecentAttempts] = useState<number[]>([]);
+
+  useEffect(() => {
+    setRecentAttempts(getRecentAttemptTimestamps());
+  }, []);
+
+  // Re-check rate limit window every 15s when limited so button re-enables automatically
+  const isRateLimited = recentAttempts.length >= RATE_LIMIT_MAX;
+  useEffect(() => {
+    if (!isRateLimited) return;
+    const timer = setInterval(() => {
+      setRecentAttempts(getRecentAttemptTimestamps());
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [isRateLimited]);
+
+  const phoneValidation = validateGhanaPhone(senderPhone);
+  const normalizedAdminMomo = normalizeLocalGhanaPhone(defaultMomoNumber);
+  const isAdminMomoNumber =
+    phoneValidation.normalized.length === 10 &&
+    normalizedAdminMomo.length > 0 &&
+    phoneValidation.normalized === normalizedAdminMomo;
+
+  const isNameFilled = senderName.trim().length >= 2;
+  const isPhoneValid = phoneValidation.valid && !isAdminMomoNumber;
+  const canSubmit = isNameFilled && isPhoneValid && !submitting && !isRateLimited;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canSubmit) return;
+
     setSubmitting(true);
     setError(null);
+
+    const updatedAttempts = recordAttemptTimestamp();
+    setRecentAttempts(updatedAttempts);
 
     const res = await submitPaymentAction({
       roundId,
       momoProvider: defaultMomoNetwork as "MTN MoMo" | "Telecel Cash" | "AT Money",
       senderName,
-      senderPhone: "",
+      senderPhone,
       transactionReference: "",
     });
 
@@ -105,6 +168,7 @@ export function PaymentSubmissionForm({
 
     setSubmitted(true);
     setSenderName("");
+    setSenderPhone("");
     router.refresh();
   };
 
@@ -115,7 +179,7 @@ export function PaymentSubmissionForm({
         <h3 className="font-display text-lg font-bold">Payment Submitted for Review</h3>
         <p className="text-sm text-[#999999]">
           Your payment is now <strong>PENDING</strong> admin verification.
-          Once approved, you can pick your number on the grid.
+          Once approved, you will receive an SMS on your MoMo number and can pick your number on the grid.
         </p>
         <Button variant="secondary" onClick={() => setSubmitted(false)}>
           Submit Another Entry Payment
@@ -186,15 +250,39 @@ export function PaymentSubmissionForm({
           </div>
         )}
 
-        <div>
-          <Label htmlFor="senderName">MoMo Account Name</Label>
-          <Input
-            id="senderName"
-            required
-            value={senderName}
-            onChange={(e) => setSenderName(e.target.value)}
-            placeholder="Name on your MoMo account"
-          />
+        {isRateLimited && (
+          <div className="rounded-md border border-[#FF2020]/40 bg-[#FF2020]/10 px-3.5 py-2.5 text-sm text-[#FF2020]">
+            Too many payment attempts. You can submit up to {RATE_LIMIT_MAX} times every 6 minutes — please wait a moment.
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <Label htmlFor="senderName">MoMo Account Name</Label>
+            <Input
+              id="senderName"
+              required
+              value={senderName}
+              onChange={(e) => setSenderName(e.target.value)}
+              placeholder="Name on your MoMo account"
+            />
+          </div>
+          <div>
+            <Label htmlFor="senderPhone">MoMo Phone Number</Label>
+              <GhanaPhoneInput
+              id="senderPhone"
+              required
+              autoComplete="off"
+              value={senderPhone}
+              onChange={(e) => setSenderPhone(e.target.value)}
+              placeholder="Your MoMo number"
+              externalError={
+                isAdminMomoNumber
+                  ? "This is the receiving MoMo number. Enter your own MoMo number."
+                  : undefined
+              }
+            />
+          </div>
         </div>
 
         {/* Instruction */}
@@ -202,7 +290,12 @@ export function PaymentSubmissionForm({
           Proceed after completing your MoMo payment — your submission will be reviewed by an admin.
         </p>
 
-        <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          disabled={!canSubmit}
+        >
           {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
           {submitting ? "Submitting…" : "I've Paid"}
         </Button>
