@@ -24,8 +24,7 @@ const ghanaPhoneField = z
   .string()
   .trim()
   .refine((val) => validateGhanaPhone(val).valid, {
-    message:
-      "Enter a valid 10-digit Ghana mobile number (MTN, Telecel, or AT, e.g. 0241234567)",
+    message: "Enter a valid 10-digit Ghana number.",
   });
 
 export const registerSchema = z

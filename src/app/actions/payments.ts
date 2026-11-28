@@ -1,5 +1,6 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { assertAdminSession, getCurrentUser } from "@/lib/auth";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
@@ -14,11 +15,11 @@ export async function submitPaymentAction(
 ): Promise<ActionResult<{ id: string }>> {
   try {
     const user = await getCurrentUser();
-    if (!user) return { ok: false, error: "Please sign in to submit a payment" };
+    if (!user) return { ok: false, error: "Please sign in first." };
 
     const parsed = paymentSubmissionSchema.safeParse(input);
     if (!parsed.success) {
-      return { ok: false, error: parsed.error.issues[0]?.message || "Invalid payment details" };
+      return { ok: false, error: parsed.error.issues[0]?.message || "Check your payment details." };
     }
 
     const v = parsed.data;
@@ -31,12 +32,12 @@ export async function submitPaymentAction(
       .eq("id", v.roundId)
       .single();
 
-    if (!round) return { ok: false, error: "Raffle round not found" };
+    if (!round) return { ok: false, error: "Raffle not found." };
     if (round.status !== "live") {
-      return { ok: false, error: "This raffle is not currently accepting entries" };
+      return { ok: false, error: "This raffle is closed." };
     }
     if (round.confirmed_entries_count >= round.participant_capacity) {
-      return { ok: false, error: "This raffle is already full" };
+      return { ok: false, error: "This raffle is full." };
     }
 
     // Rate limit: max 4 payment submissions per user every 6 minutes
@@ -50,11 +51,11 @@ export async function submitPaymentAction(
     if ((recentCount ?? 0) >= 4) {
       return {
         ok: false,
-        error: "Rate limit reached: you can only submit payment 4 times every 6 minutes. Please wait before trying again.",
+        error: "Too many attempts. Wait 6 minutes.",
       };
     }
 
-    // Check max entries + pending/approved payments for user in this round
+    // Check max entries (3 slots per user per raffle) + admin MoMo number guard
     const { data: settings } = await supabase
       .from("platform_settings")
       .select("max_entries_per_user_per_raffle, default_momo_number")
@@ -66,7 +67,7 @@ export async function submitPaymentAction(
     if (normalizedAdminMomo && normalizedSenderPhone === normalizedAdminMomo) {
       return {
         ok: false,
-        error: "You cannot enter the receiving admin MoMo number. Enter your own MoMo phone number.",
+        error: "Enter your own MoMo number.",
       };
     }
 
@@ -82,26 +83,30 @@ export async function submitPaymentAction(
     if ((existingPaymentsCount ?? 0) >= maxEntries) {
       return {
         ok: false,
-        error: `You have reached the maximum of ${maxEntries} entries/submissions for this raffle.`,
+        error: `Maximum of ${maxEntries} slots reached for this raffle.`,
       };
     }
 
-    // Prevent duplicate transaction reference (skip check when ref is empty)
-    const normalizedRef = v.transactionReference?.trim().toUpperCase() ?? "";
-    if (normalizedRef) {
+    // Generate a unique reference when omitted so the DB UNIQUE constraint never collides
+    const rawRef = v.transactionReference?.trim() ?? "";
+    if (rawRef) {
       const { data: dup } = await supabase
         .from("payment_submissions")
         .select("id")
-        .eq("transaction_reference", normalizedRef)
+        .eq("transaction_reference", rawRef.toUpperCase())
         .maybeSingle();
 
       if (dup) {
         return {
           ok: false,
-          error: "This MoMo transaction reference has already been submitted.",
+          error: "Transaction ID already used.",
         };
       }
     }
+
+    const normalizedRef = rawRef
+      ? rawRef.toUpperCase()
+      : `MOMO-${randomBytes(5).toString("hex").toUpperCase()}`;
 
     const { data, error } = await supabase
       .from("payment_submissions")
@@ -118,7 +123,10 @@ export async function submitPaymentAction(
       .select("id")
       .single();
 
-    if (error) return { ok: false, error: error.message };
+    if (error) {
+      console.error("[Payment Insert Error]", error.message);
+      return { ok: false, error: "Could not submit payment. Try again." };
+    }
 
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/payments");
@@ -126,7 +134,8 @@ export async function submitPaymentAction(
     revalidatePath("/admin/payments");
     return { ok: true, data: { id: data.id } };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Payment submission failed" };
+    console.error("[Payment Submit Error]", err);
+    return { ok: false, error: "Payment submission failed. Try again." };
   }
 }
 

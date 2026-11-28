@@ -252,7 +252,7 @@ export function PaymentSubmissionForm({
 
         {isRateLimited && (
           <div className="rounded-md border border-[#FF2020]/40 bg-[#FF2020]/10 px-3.5 py-2.5 text-sm text-[#FF2020]">
-            Too many payment attempts. You can submit up to {RATE_LIMIT_MAX} times every 6 minutes — please wait a moment.
+            Too many attempts. Wait 6 minutes.
           </div>
         )}
 
@@ -269,7 +269,7 @@ export function PaymentSubmissionForm({
           </div>
           <div>
             <Label htmlFor="senderPhone">MoMo Phone Number</Label>
-              <GhanaPhoneInput
+            <GhanaPhoneInput
               id="senderPhone"
               required
               autoComplete="off"
@@ -278,7 +278,7 @@ export function PaymentSubmissionForm({
               placeholder="Your MoMo number"
               externalError={
                 isAdminMomoNumber
-                  ? "This is the receiving MoMo number. Enter your own MoMo number."
+                  ? "Enter your own MoMo number."
                   : undefined
               }
             />

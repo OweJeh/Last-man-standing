@@ -58,7 +58,7 @@ export function validateGhanaPhone(raw: string): GhanaPhoneValidationResult {
     return {
       valid: false,
       telco: null,
-      error: "Enter a 10-digit Ghana phone number (e.g. 0241234567).",
+      error: "Enter your 10-digit number.",
       normalized: local,
     };
   }
@@ -67,7 +67,7 @@ export function validateGhanaPhone(raw: string): GhanaPhoneValidationResult {
     return {
       valid: false,
       telco: null,
-      error: "Ghana numbers must start with 0 (e.g. 0241234567).",
+      error: "Number must start with 0.",
       normalized: local,
     };
   }
@@ -87,7 +87,7 @@ export function validateGhanaPhone(raw: string): GhanaPhoneValidationResult {
     return {
       valid: false,
       telco,
-      error: `Enter all 10 digits (${local.length}/10 entered, e.g. 0241234567).`,
+      error: `Enter all 10 digits (${local.length}/10).`,
       normalized: local,
     };
   }
@@ -96,7 +96,7 @@ export function validateGhanaPhone(raw: string): GhanaPhoneValidationResult {
     return {
       valid: false,
       telco,
-      error: "Phone number is too long — Ghana numbers have 10 digits.",
+      error: "Must be 10 digits.",
       normalized: local,
     };
   }
