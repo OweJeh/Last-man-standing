@@ -78,8 +78,7 @@ export function validateGhanaPhone(raw: string): GhanaPhoneValidationResult {
     return {
       valid: false,
       telco: null,
-      error:
-        "Invalid Ghana network prefix. Use MTN (024/054/055/059/053/025), Telecel (020/050), or AT (026/056/027/057).",
+      error: "Invalid number",
       normalized: local,
     };
   }
