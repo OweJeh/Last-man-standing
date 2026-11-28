@@ -13,6 +13,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { formatGhs } from "@/lib/money";
+import { createClient } from "@/lib/supabase/client";
 import { GridRandomiserArena } from "./grid-randomiser-arena";
 import { FinalSixStage } from "./final-six-stage";
 import {
@@ -114,16 +115,86 @@ export function LiveBroadcastClient({
     }
   }, [round.id]);
 
-  // CDN-cached polling (every 4s) so thousands of spectators can watch on Supabase free tier
+  // Simultaneous Supabase Realtime sync (<100ms) with debounced state fetch & fallback polling
   useEffect(() => {
     if (replayStage !== null && replayStage !== undefined) return;
     if (round.status === "completed" || round.status === "archived") return;
 
+    const supabase = createClient();
+    let wsSubscribed = false;
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const scheduleSync = () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        void syncFullState();
+      }, 180);
+    };
+
+    const channel = supabase
+      .channel(`live-round-${round.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "raffle_rounds",
+          filter: `id=eq.${round.id}`,
+        },
+        (payload) => {
+          setRound((prev) => ({ ...prev, ...(payload.new as Partial<RaffleRound>) }));
+          scheduleSync();
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "stage_results",
+          filter: `round_id=eq.${round.id}`,
+        },
+        () => {
+          scheduleSync();
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "winners",
+          filter: `round_id=eq.${round.id}`,
+        },
+        () => {
+          scheduleSync();
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "entries",
+          filter: `round_id=eq.${round.id}`,
+        },
+        () => {
+          scheduleSync();
+        }
+      )
+      .subscribe((status) => {
+        wsSubscribed = status === "SUBSCRIBED";
+      });
+
+    // Adaptive fallback: 30s safety-net when WebSocket is healthy, 5s if WebSocket fails
+    let tickCount = 0;
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible") {
+      if (document.visibilityState !== "visible") return;
+      tickCount += 1;
+      if (!wsSubscribed || tickCount % 6 === 0) {
         void syncFullState();
       }
-    }, 4000);
+    }, 5000);
 
     const handleOnline = () => void syncFullState();
     const handleVisible = () => {
@@ -133,9 +204,11 @@ export function LiveBroadcastClient({
     document.addEventListener("visibilitychange", handleVisible);
 
     return () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
       clearInterval(timer);
       window.removeEventListener("online", handleOnline);
       document.removeEventListener("visibilitychange", handleVisible);
+      supabase.removeChannel(channel);
     };
   }, [round.id, round.status, replayStage, syncFullState]);
 
