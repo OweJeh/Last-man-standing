@@ -13,7 +13,8 @@ export default async function AdminPaymentsPage() {
   const { data, error } = await supabase
     .from("payment_submissions")
     .select("*, profiles:user_id(full_name, email), raffle_rounds(name, round_code)")
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(1000);
 
   return (
     <div className="space-y-6">

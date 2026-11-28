@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Check, X, Search } from "lucide-react";
 import { reviewPaymentAction } from "@/app/actions/payments";
 import { formatGhs } from "@/lib/money";
@@ -26,15 +25,20 @@ export interface AdminPaymentRow {
   raffle_rounds?: { name: string; round_code: string } | null;
 }
 
+type TabKey = "pending" | "approved" | "rejected" | "consumed";
+
 export function PaymentReviewClient({
   payments,
+  onPaymentUpdate,
 }: {
   payments: AdminPaymentRow[];
+  /**
+   * Called by this component after a successful approve/reject so the parent
+   * (PaymentReviewRealtime) can patch the shared state immediately — no reload.
+   */
+  onPaymentUpdate?: (id: string, patch: Partial<AdminPaymentRow>) => void;
 }) {
-  const router = useRouter();
-  const [tab, setTab] = useState<"pending" | "approved" | "rejected" | "consumed">(
-    "pending"
-  );
+  const [tab, setTab] = useState<TabKey>("pending");
   const [search, setSearch] = useState("");
   const [notesById, setNotesById] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -52,20 +56,31 @@ export function PaymentReviewClient({
     );
   });
 
-  const handleReview = async (paymentId: string, decision: "approve" | "reject") => {
+  const handleReview = async (
+    paymentId: string,
+    decision: "approve" | "reject"
+  ) => {
     setBusyId(paymentId);
     setError(null);
+
+    // Optimistic: move the row to its new status immediately
+    const nextStatus = decision === "approve" ? "approved" : "rejected";
+    onPaymentUpdate?.(paymentId, { status: nextStatus });
+
     const res = await reviewPaymentAction({
       paymentId,
       decision,
       adminNotes: notesById[paymentId] || undefined,
     });
+
     setBusyId(null);
+
     if (!res.ok) {
+      // Rollback optimistic patch
+      onPaymentUpdate?.(paymentId, { status: "pending" });
       setError(res.error || "Failed to review payment");
-      return;
     }
-    router.refresh();
+    // On success: Realtime UPDATE event will also arrive and confirm the patch
   };
 
   return (
@@ -183,4 +198,3 @@ export function PaymentReviewClient({
     </div>
   );
 }
-

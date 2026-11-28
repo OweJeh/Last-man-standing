@@ -103,6 +103,29 @@ export async function submitPaymentAction(
   }
 }
 
+/**
+ * Fetch a single payment row with joins — called by PaymentReviewRealtime
+ * on INSERT events so the full row (with profile name + raffle name) is in
+ * state immediately after a WebSocket push.
+ * Only admins can call this action.
+ */
+export async function fetchSinglePaymentAction(
+  id: string
+): Promise<import("@/components/admin/payment-review-client").AdminPaymentRow | null> {
+  try {
+    await assertAdminSession();
+    const supabase = createAdminSupabaseClient();
+    const { data } = await supabase
+      .from("payment_submissions")
+      .select("*, profiles:user_id(full_name, email), raffle_rounds(name, round_code)")
+      .eq("id", id)
+      .single();
+    return (data as import("@/components/admin/payment-review-client").AdminPaymentRow) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function reviewPaymentAction(input: unknown): Promise<ActionResult> {
   try {
     const admin = await assertAdminSession();
