@@ -27,6 +27,8 @@ export interface AdminPaymentRow {
 
 type TabKey = "pending" | "approved" | "rejected" | "consumed";
 
+const PAGE_SIZE = 15;
+
 export function PaymentReviewClient({
   payments,
   onPaymentUpdate,
@@ -43,6 +45,11 @@ export function PaymentReviewClient({
   const [notesById, setNotesById] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const collapseAnchorRef = React.useRef<HTMLDivElement>(null);
+
+  // Collapse back to 15 whenever the active tab or search query changes
+  React.useEffect(() => { setExpanded(false); }, [tab, search]);
 
   const filtered = payments.filter((p) => {
     if (p.status !== tab) return false;
@@ -123,7 +130,7 @@ export function PaymentReviewClient({
         </Card>
       ) : (
         <div className="space-y-3">
-          {filtered.map((p) => (
+          {(expanded ? filtered : filtered.slice(0, PAGE_SIZE)).map((p) => (
             <Card key={p.id} className="bg-[#141414] border-white/10 p-5 space-y-3">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="space-y-1">
@@ -193,6 +200,59 @@ export function PaymentReviewClient({
               </div>
             </Card>
           ))}
+
+          {/* ── Show all / Collapse button — only when list exceeds PAGE_SIZE ── */}
+          {filtered.length > PAGE_SIZE && (
+            <div ref={collapseAnchorRef} className="pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  if (expanded) {
+                    // Scroll back up to the top of the list before collapsing
+                    collapseAnchorRef.current?.scrollIntoView({
+                      behavior: "smooth",
+                      block: "start",
+                    });
+                    // Small delay so scroll finishes before the DOM shrinks
+                    setTimeout(() => setExpanded(false), 320);
+                  } else {
+                    setExpanded(true);
+                  }
+                }}
+                className="w-full flex items-center justify-center gap-2 rounded-lg border border-white/10 bg-[#1a1a1a] hover:bg-[#222] transition-colors py-3 text-sm font-medium text-[#999999] hover:text-white"
+              >
+                {expanded ? (
+                  <>
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="h-4 w-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
+                    </svg>
+                    Collapse — showing all {filtered.length}
+                  </>
+                ) : (
+                  <>
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="h-4 w-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                    Show all {filtered.length} payments ({filtered.length - PAGE_SIZE} more)
+                  </>
+                )}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>
