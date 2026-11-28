@@ -43,6 +43,7 @@ describe("Zod Input Validations", () => {
     const res = paymentSubmissionSchema.safeParse({
       roundId: "00000000-0000-4000-8000-000000000001",
       momoProvider: "MTN MoMo",
+      senderName: "Kwame Mensah",
       senderPhone: "0241234567",
       transactionReference: "TXN99887766",
     });

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { phoneToEmail } from "@/lib/validations";
-import { sendArkeselSms } from "@/lib/sms/arkesel";
+import { sendTemplatedSms } from "@/lib/sms/templates";
 import type { ActionResult } from "./admin-raffles";
 
 export async function signOutAction() {
@@ -77,9 +77,10 @@ export async function requestPasswordResetOtpAction(
       return { ok: false, error: "Unable to create reset code right now." };
     }
 
-    const smsRes = await sendArkeselSms(
+    const smsRes = await sendTemplatedSms(
+      "password_reset",
       profile.phone || phoneDigits,
-      `Your Last Man Standing password reset code is ${otp}. It expires in 10 minutes. Do not share this code.`
+      { otp }
     );
 
     if (!smsRes.ok) {

@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { assertAdminSession, getCurrentUser } from "@/lib/auth";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { adminPaymentReviewSchema, paymentSubmissionSchema } from "@/lib/validations";
+import { formatGhs } from "@/lib/money";
+import { sendTemplatedSms } from "@/lib/sms/templates";
 import type { ActionResult } from "./admin-raffles";
 
 export async function submitPaymentAction(
@@ -81,6 +83,7 @@ export async function submitPaymentAction(
         user_id: user.id,
         amount_pesewas: round.entry_fee_pesewas,
         momo_provider: v.momoProvider,
+        sender_name: v.senderName,
         sender_phone: v.senderPhone,
         transaction_reference: normalizedRef,
         status: "pending",
@@ -113,7 +116,7 @@ export async function reviewPaymentAction(input: unknown): Promise<ActionResult>
 
     const { data: payment } = await supabase
       .from("payment_submissions")
-      .select("*, raffle_rounds(entry_fee_pesewas, status)")
+      .select("*, profiles:user_id(full_name), raffle_rounds(name, entry_fee_pesewas, status)")
       .eq("id", paymentId)
       .single();
 
@@ -149,6 +152,28 @@ export async function reviewPaymentAction(input: unknown): Promise<ActionResult>
       previous_value: { status: "pending" },
       new_value: { status: nextStatus, admin_notes: adminNotes || null },
     });
+
+    // Send Arkesel SMS to the MoMo number used when payment is approved (non-blocking)
+    if (decision === "approve" && payment.sender_phone) {
+      try {
+        const roundRel = payment.raffle_rounds as unknown as {
+          name?: string;
+          entry_fee_pesewas?: number;
+        } | null;
+        const profRel = payment.profiles as unknown as { full_name?: string } | null;
+        const recipientName = payment.sender_name || profRel?.full_name || "Player";
+        const raffleName = roundRel?.name || "Last Man Standing";
+        const amountText = formatGhs(roundRel?.entry_fee_pesewas ?? payment.amount_pesewas);
+
+        await sendTemplatedSms("payment_approved", payment.sender_phone, {
+          name: recipientName,
+          raffle: raffleName,
+          amount: amountText,
+        });
+      } catch (smsErr) {
+        console.error("[Payment Approved SMS] Dispatch error:", smsErr);
+      }
+    }
 
     revalidatePath("/admin/payments");
     revalidatePath("/dashboard/payments");

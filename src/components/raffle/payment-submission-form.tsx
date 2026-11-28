@@ -7,6 +7,7 @@ import { submitPaymentAction } from "@/app/actions/payments";
 import { formatGhs } from "@/lib/money";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
+import { GhanaPhoneInput } from "@/components/ui/ghana-phone-input";
 
 interface PaymentSubmissionFormProps {
   roundId: string;
@@ -31,6 +32,7 @@ export function PaymentSubmissionForm({
   const [momoProvider, setMomoProvider] = useState<"MTN MoMo" | "Telecel Cash" | "AT Money">(
     "MTN MoMo"
   );
+  const [senderName, setSenderName] = useState("");
   const [senderPhone, setSenderPhone] = useState(defaultSenderPhone);
   const [transactionReference, setTransactionReference] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -45,6 +47,7 @@ export function PaymentSubmissionForm({
     const res = await submitPaymentAction({
       roundId,
       momoProvider,
+      senderName,
       senderPhone,
       transactionReference,
     });
@@ -56,6 +59,7 @@ export function PaymentSubmissionForm({
     }
 
     setSubmitted(true);
+    setSenderName("");
     setTransactionReference("");
     router.refresh();
   };
@@ -115,32 +119,43 @@ export function PaymentSubmissionForm({
           </div>
         )}
 
-        <div>
-          <Label htmlFor="momoProvider">MoMo Provider</Label>
-          <select
-            id="momoProvider"
-            value={momoProvider}
-            onChange={(e) =>
-              setMomoProvider(e.target.value as "MTN MoMo" | "Telecel Cash" | "AT Money")
-            }
-            className="flex h-11 w-full rounded-md border border-white/15 bg-[#111111] px-3.5 text-sm text-white focus:border-[#EF3038] focus:outline-none"
-          >
-            <option value="MTN MoMo">MTN MoMo</option>
-            <option value="Telecel Cash">Telecel Cash</option>
-            <option value="AT Money">AT Money</option>
-          </select>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <Label htmlFor="momoProvider">MoMo Provider</Label>
+            <select
+              id="momoProvider"
+              value={momoProvider}
+              onChange={(e) =>
+                setMomoProvider(e.target.value as "MTN MoMo" | "Telecel Cash" | "AT Money")
+              }
+              className="flex h-11 w-full rounded-md border border-white/15 bg-[#111111] px-3.5 text-sm text-white focus:border-[#EF3038] focus:outline-none"
+            >
+              <option value="MTN MoMo">MTN MoMo</option>
+              <option value="Telecel Cash">Telecel Cash</option>
+              <option value="AT Money">AT Money</option>
+            </select>
+          </div>
+          <div>
+            <Label htmlFor="senderName">MoMo Account Name</Label>
+            <Input
+              id="senderName"
+              required
+              value={senderName}
+              onChange={(e) => setSenderName(e.target.value)}
+              placeholder="Name on MoMo account"
+            />
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <Label htmlFor="senderPhone">Sender Phone Number</Label>
-            <Input
+            <Label htmlFor="senderPhone">MoMo Phone Number</Label>
+            <GhanaPhoneInput
               id="senderPhone"
-              type="tel"
               required
               value={senderPhone}
               onChange={(e) => setSenderPhone(e.target.value)}
-              placeholder="024 123 4567"
+              placeholder="0241234567"
             />
           </div>
           <div>

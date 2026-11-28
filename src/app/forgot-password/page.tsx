@@ -10,6 +10,7 @@ import {
 import { Wordmark } from "@/components/brand/wordmark";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
+import { GhanaPhoneInput } from "@/components/ui/ghana-phone-input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function ForgotPasswordPage() {
@@ -101,9 +102,8 @@ export default function ForgotPasswordPage() {
                     Phone Number
                   </span>
                 </Label>
-                <Input
+                <GhanaPhoneInput
                   id="phone"
-                  type="tel"
                   required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}

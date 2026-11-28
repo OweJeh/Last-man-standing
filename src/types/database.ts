@@ -68,6 +68,7 @@ export interface PaymentSubmission {
   user_id: string;
   amount_pesewas: number;
   momo_provider: string;
+  sender_name: string | null;
   sender_phone: string;
   transaction_reference: string;
   receipt_path: string | null;

@@ -13,7 +13,7 @@ import {
 } from "@/lib/raffle-engine";
 import { formatGhs } from "@/lib/money";
 import { emailToPhone } from "@/lib/validations";
-import { sendArkeselSms } from "@/lib/sms/arkesel";
+import { sendTemplatedSms } from "@/lib/sms/templates";
 import type { ActionResult } from "./admin-raffles";
 import type { PayoutStatus } from "@/types/database";
 
@@ -234,7 +234,7 @@ export async function publishNextStageAction(roundId: string): Promise<ActionRes
 
     if (srError) return { ok: false, error: srError.message };
 
-    // Mark eliminated entries
+    // Mark eliminated entries & send consolation SMS (non-blocking)
     if (stagePlan.eliminatedEntryIds.length > 0) {
       await supabase
         .from("entries")
@@ -244,6 +244,42 @@ export async function publishNextStageAction(roundId: string): Promise<ActionRes
           eliminated_at: now,
         })
         .in("id", stagePlan.eliminatedEntryIds);
+
+      try {
+        const { data: elimEntries } = await supabase
+          .from("entries")
+          .select("user_id, display_name, assigned_number")
+          .in("id", stagePlan.eliminatedEntryIds);
+
+        const elimUserIds = Array.from(new Set((elimEntries ?? []).map((e) => e.user_id)));
+        if (elimUserIds.length > 0) {
+          const { data: elimProfiles } = await supabase
+            .from("profiles")
+            .select("id, phone, email")
+            .in("id", elimUserIds);
+
+          const phoneByUser = new Map<string, string>();
+          for (const prof of elimProfiles ?? []) {
+            const p = prof.phone || emailToPhone(prof.email ?? "");
+            if (p) phoneByUser.set(prof.id, p);
+          }
+
+          await Promise.allSettled(
+            (elimEntries ?? []).map((entry) => {
+              const phone = phoneByUser.get(entry.user_id);
+              if (!phone) return Promise.resolve();
+              return sendTemplatedSms("eliminated", phone, {
+                name: entry.display_name,
+                number: entry.assigned_number,
+                stage: stagePlan.stageName,
+                raffle: round.name,
+              });
+            })
+          );
+        }
+      } catch (smsErr) {
+        console.error("[Elimination SMS] Dispatch error:", smsErr);
+      }
     }
 
     // Determine next sequence number
@@ -359,8 +395,13 @@ export async function publishNextStageAction(roundId: string): Promise<ActionRes
             const phone = phoneByUserId.get(w.user_id);
             if (!phone) return Promise.resolve();
             const prizeText = formatGhs(w.prize_pesewas);
-            const msg = `CONGRATS ${w.display_name}! You won ${placeLabels[w.position]} in ${round.name} (#${w.assigned_number}) — Prize: ${prizeText}! Our team will contact you for MoMo payout. - Last Man Standing`;
-            return sendArkeselSms(phone, msg);
+            return sendTemplatedSms("winner", phone, {
+              name: w.display_name,
+              number: w.assigned_number,
+              place: placeLabels[w.position],
+              prize: prizeText,
+              raffle: round.name,
+            });
           })
         );
       } catch (smsErr) {

@@ -12,6 +12,7 @@ import { phoneToEmail } from "@/lib/validations";
 import { Wordmark } from "@/components/brand/wordmark";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
+import { GhanaPhoneInput } from "@/components/ui/ghana-phone-input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GridBackgroundAnimation } from "@/components/ui/grid-bg-animation";
 import type { z } from "zod";
@@ -95,16 +96,13 @@ function LoginForm() {
                   Phone Number
                 </span>
               </Label>
-              <Input
+              <GhanaPhoneInput
                 id="phone"
-                type="tel"
                 autoComplete="tel"
                 placeholder="0241234567"
+                externalError={errors.phone?.message}
                 {...register("phone")}
               />
-              {errors.phone && (
-                <p className="mt-1 text-xs text-[#FF2020]">{errors.phone.message}</p>
-              )}
             </div>
 
             <div>

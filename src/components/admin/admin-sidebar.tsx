@@ -12,6 +12,7 @@ import {
   Wallet,
   ScrollText,
   Settings,
+  MessageSquareText,
   LogOut,
   ShieldCheck,
   PanelLeftClose,
@@ -36,6 +37,7 @@ const navItems = [
   { href: "/admin/winners", label: "Winners", icon: Trophy },
   { href: "/admin/payouts", label: "Payouts", icon: Wallet },
   { href: "/admin/audit-logs", label: "Audit Logs", icon: ScrollText },
+  { href: "/admin/sms-templates", label: "SMS Templates", icon: MessageSquareText },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
 

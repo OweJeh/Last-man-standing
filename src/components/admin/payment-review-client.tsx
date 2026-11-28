@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, X, Search } from "lucide-react";
 import { reviewPaymentAction } from "@/app/actions/payments";
-import { emailToPhone } from "@/lib/validations";
 import { formatGhs } from "@/lib/money";
 import { formatDateTime } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +16,7 @@ export interface AdminPaymentRow {
   round_id: string;
   amount_pesewas: number;
   momo_provider: string;
+  sender_name?: string | null;
   sender_phone: string;
   transaction_reference: string;
   status: string;
@@ -46,8 +46,8 @@ export function PaymentReviewClient({
     const q = search.toLowerCase();
     return (
       p.transaction_reference.toLowerCase().includes(q) ||
+      (p.sender_name ?? "").toLowerCase().includes(q) ||
       p.sender_phone.toLowerCase().includes(q) ||
-      emailToPhone(p.profiles?.email ?? "").toLowerCase().includes(q) ||
       (p.profiles?.full_name ?? "").toLowerCase().includes(q)
     );
   });
@@ -96,7 +96,7 @@ export function PaymentReviewClient({
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search ref, phone, email..."
+            placeholder="Search name, ref, MoMo phone..."
             className="pl-9"
           />
         </div>
@@ -134,11 +134,12 @@ export function PaymentReviewClient({
                     </span>
                   </div>
                   <p className="font-display text-lg font-bold">
-                    {formatGhs(p.amount_pesewas)} · {p.momo_provider} ({p.sender_phone})
+                    {p.sender_name || p.profiles?.full_name || "MoMo Sender"} ·{" "}
+                    {formatGhs(p.amount_pesewas)}
                   </p>
                   <p className="text-xs text-[#999999]">
-                    {p.profiles?.full_name} ({emailToPhone(p.profiles?.email ?? "")}) ·{" "}
-                    {formatDateTime(p.created_at)}
+                    {p.momo_provider} · {p.sender_phone} · Account:{" "}
+                    {p.profiles?.full_name ?? "User"} · {formatDateTime(p.created_at)}
                   </p>
                 </div>
 

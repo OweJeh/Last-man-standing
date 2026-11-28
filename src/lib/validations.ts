@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { sanitizeDisplayName } from "./utils";
+import { validateGhanaPhone } from "./ghana-phone";
 
 // ---------------------------------------------------------------------------
 // Phone ↔ synthetic-email helpers
@@ -18,16 +19,19 @@ export function emailToPhone(email: string): string {
   return email.replace(/@lms\.com$/, "");
 }
 
-// Ghana phone: 10 digits starting with 0, or +233 followed by 9 digits
-const ghanaPhoneRegex = /^(\+?233|0)\d{9}$/;
+// Ghana phone: 10 digits starting with 0 and valid MTN/Telecel/AT prefix (or +233 equivalent)
+const ghanaPhoneField = z
+  .string()
+  .trim()
+  .refine((val) => validateGhanaPhone(val).valid, {
+    message:
+      "Enter a valid 10-digit Ghana mobile number (MTN, Telecel, or AT, e.g. 0241234567)",
+  });
 
 export const registerSchema = z
   .object({
     fullName: z.string().trim().min(2, "Full name must be at least 2 characters").max(80),
-    phone: z
-      .string()
-      .trim()
-      .regex(ghanaPhoneRegex, "Enter a valid Ghana phone number (e.g. 0241234567)"),
+    phone: ghanaPhoneField,
     password: z.string().min(8, "Password must be at least 8 characters"),
     confirmPassword: z.string(),
   })
@@ -73,11 +77,12 @@ export const createRaffleSchema = z
 export const paymentSubmissionSchema = z.object({
   roundId: z.string().uuid("Invalid raffle round"),
   momoProvider: z.enum(["MTN MoMo", "Telecel Cash", "AT Money"]),
-  senderPhone: z
+  senderName: z
     .string()
     .trim()
-    .min(9, "Enter the MoMo number used for payment")
-    .max(20),
+    .min(2, "Enter the MoMo account name")
+    .max(80, "MoMo account name is too long"),
+  senderPhone: ghanaPhoneField,
   transactionReference: z
     .string()
     .trim()
