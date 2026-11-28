@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { z } from "zod";
 import { Lock, Radio } from "lucide-react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
@@ -24,6 +25,9 @@ export default async function LiveRoundPage({
   params: Promise<{ roundId: string }>;
 }) {
   const { roundId } = await params;
+  if (!z.string().uuid().safeParse(roundId).success) {
+    notFound();
+  }
   const supabase = await createServerSupabaseClient();
 
   const [profile, { data: round }] = await Promise.all([

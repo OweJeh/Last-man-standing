@@ -35,19 +35,19 @@ export function PayoutsClient({ rows }: { rows: PayoutRow[] }) {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="grid grid-cols-1 2xl:grid-cols-2 gap-3">
       {rows.length === 0 ? (
-        <Card className="bg-[#141414] border-white/10 p-8 text-center text-sm text-[#999999]">
+        <Card className="col-span-full bg-[#141414] border-white/10 p-8 text-center text-sm text-[#999999]">
           No winner payouts queued.
         </Card>
       ) : (
         rows.map((w) => (
           <Card
             key={w.id}
-            className="bg-[#141414] border-white/10 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+            className="bg-[#141414] border-white/10 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
           >
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
                 <Badge
                   variant={
                     w.payout_status === "paid"
@@ -63,23 +63,23 @@ export function PayoutsClient({ rows }: { rows: PayoutRow[] }) {
                   {w.raffle_rounds?.round_code} · Pos #{w.position}
                 </span>
               </div>
-              <p className="font-display text-lg font-bold">
+              <p className="font-display text-lg font-bold truncate">
                 {w.display_name} (#{w.assigned_number}) — {formatGhs(w.prize_pesewas)}
               </p>
-              <p className="text-xs text-[#999999]">
+              <p className="text-xs text-[#999999] truncate">
                 Recipient: {w.profiles?.full_name} · {w.profiles?.phone || w.profiles?.email}
               </p>
             </div>
 
             {w.payout_status !== "paid" ? (
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <Input
                   placeholder="MoMo payout ref"
                   value={refs[w.id] ?? w.payout_reference ?? ""}
                   onChange={(e) =>
                     setRefs((prev) => ({ ...prev, [w.id]: e.target.value }))
                   }
-                  className="h-9 w-44 text-xs"
+                  className="h-9 w-full sm:w-44 text-xs"
                 />
                 <Button
                   variant="secondary"

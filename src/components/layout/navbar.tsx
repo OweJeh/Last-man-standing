@@ -26,7 +26,7 @@ export function Navbar({ userEmail, isAdmin, liveRoundId }: NavbarProps) {
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#080808]/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between px-4 sm:px-6 lg:px-8">
         <Wordmark />
 
         <nav className="hidden md:flex items-center gap-7">

@@ -21,16 +21,20 @@ export default async function DashboardOverviewPage() {
         .from("entries")
         .select("*, raffle_rounds(id, round_code, name, entry_fee_pesewas, status)")
         .eq("user_id", user.id)
-        .order("created_at", { ascending: false }),
+        .order("created_at", { ascending: false })
+        .limit(200),
       supabase
         .from("payment_submissions")
         .select("*, raffle_rounds(id, round_code, name)")
         .eq("user_id", user.id)
-        .order("created_at", { ascending: false }),
+        .order("created_at", { ascending: false })
+        .limit(200),
       supabase
         .from("raffle_rounds")
         .select("id, name, entry_fee_pesewas")
         .eq("status", "live")
+        .order("created_at", { ascending: false })
+        .limit(1)
         .maybeSingle(),
     ]);
 
@@ -88,34 +92,34 @@ export default async function DashboardOverviewPage() {
       )}
 
       {/* Metrics */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <Card className="bg-[#141414] border-white/10 p-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+        <Card className="bg-[#141414] border-white/10 p-4 min-w-0">
           <span className="text-[11px] uppercase text-[#999999]">Alive Entries</span>
-          <p className="font-display text-2xl font-bold text-[#36B879] tabular-nums mt-1">
+          <p className="font-display text-xl sm:text-2xl font-bold text-[#36B879] tabular-nums mt-1">
             {aliveCount}
           </p>
         </Card>
-        <Card className="bg-[#141414] border-white/10 p-4">
+        <Card className="bg-[#141414] border-white/10 p-4 min-w-0">
           <span className="text-[11px] uppercase text-[#999999]">Eliminated</span>
-          <p className="font-display text-2xl font-bold text-[#999999] tabular-nums mt-1">
+          <p className="font-display text-xl sm:text-2xl font-bold text-[#999999] tabular-nums mt-1">
             {eliminatedCount}
           </p>
         </Card>
-        <Card className="bg-[#141414] border-white/10 p-4">
+        <Card className="bg-[#141414] border-white/10 p-4 min-w-0">
           <span className="text-[11px] uppercase text-[#999999]">Winning</span>
-          <p className="font-display text-2xl font-bold text-[#D8B66B] tabular-nums mt-1">
+          <p className="font-display text-xl sm:text-2xl font-bold text-[#D8B66B] tabular-nums mt-1">
             {winnerCount}
           </p>
         </Card>
-        <Card className="bg-[#141414] border-white/10 p-4">
+        <Card className="bg-[#141414] border-white/10 p-4 min-w-0">
           <span className="text-[11px] uppercase text-[#999999]">Pending MoMo</span>
-          <p className="font-display text-2xl font-bold text-white tabular-nums mt-1">
+          <p className="font-display text-xl sm:text-2xl font-bold text-white tabular-nums mt-1">
             {pendingPayments.length}
           </p>
         </Card>
-        <Card className="bg-[#141414] border-white/10 p-4 col-span-2 lg:col-span-1">
+        <Card className="bg-[#141414] border-white/10 p-4 min-w-0 col-span-2 sm:col-span-1">
           <span className="text-[11px] uppercase text-[#999999]">Ready to Claim</span>
-          <p className="font-display text-2xl font-bold text-[#EF3038] tabular-nums mt-1">
+          <p className="font-display text-xl sm:text-2xl font-bold text-[#EF3038] tabular-nums mt-1">
             {approvedPayments.length}
           </p>
         </Card>
@@ -136,7 +140,7 @@ export default async function DashboardOverviewPage() {
             You have no confirmed raffle entries yet.
           </Card>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-4 gap-4">
             {entries.slice(0, 4).map((entry) => {
               const round = entry.raffle_rounds as {
                 id: string;

@@ -53,28 +53,40 @@ export function AdminSidebar({ adminName, adminEmail }: AdminSidebarProps) {
         collapsed ? "md:w-[68px] p-3" : "md:w-64 p-5"
       )}
     >
-      <div className="space-y-5">
+      <div className="space-y-4 md:space-y-5">
         {/* Header — logo + badge + collapse toggle */}
         <div className="flex items-center justify-between gap-2">
           {!collapsed && <Wordmark compact />}
-          {!collapsed && (
-            <span className="inline-flex items-center gap-1 rounded bg-[#D8B66B]/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#D8B66B]">
-              <ShieldCheck className="h-3 w-3" />
-              ADMIN
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={() => setCollapsed((v) => !v)}
-            className="hidden md:flex items-center justify-center h-7 w-7 rounded-md text-[#999999] hover:text-white hover:bg-white/5 transition-colors"
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            {collapsed ? (
-              <PanelLeft className="h-4 w-4" />
-            ) : (
-              <PanelLeftClose className="h-4 w-4" />
+          <div className="flex items-center gap-1.5">
+            {!collapsed && (
+              <span className="inline-flex items-center gap-1 rounded bg-[#D8B66B]/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#D8B66B]">
+                <ShieldCheck className="h-3 w-3" />
+                ADMIN
+              </span>
             )}
-          </button>
+            <Link href="/" className="md:hidden" title="Back to Site">
+              <Button variant="ghost" size="sm" aria-label="Back to site">
+                <ArrowLeft className="h-4 w-4 text-[#999999]" />
+              </Button>
+            </Link>
+            <form action={signOutAction} className="md:hidden">
+              <Button variant="ghost" size="sm" aria-label="Sign out" title="Sign Out">
+                <LogOut className="h-4 w-4 text-[#999999]" />
+              </Button>
+            </form>
+            <button
+              type="button"
+              onClick={() => setCollapsed((v) => !v)}
+              className="hidden md:flex items-center justify-center h-7 w-7 rounded-md text-[#999999] hover:text-white hover:bg-white/5 transition-colors"
+              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            >
+              {collapsed ? (
+                <PanelLeft className="h-4 w-4" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4" />
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Admin identity card */}

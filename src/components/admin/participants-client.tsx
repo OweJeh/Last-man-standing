@@ -124,7 +124,7 @@ export function AdminParticipantsClient({
               No confirmed raffle entries found.
             </div>
           ) : (
-            <table className="w-full text-left text-sm">
+            <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="border-b border-white/10 text-xs uppercase text-[#999999]">
                 <tr>
                   <th className="p-4">Number</th>
@@ -187,7 +187,7 @@ export function AdminParticipantsClient({
               No registered accounts found.
             </div>
           ) : (
-            <table className="w-full text-left text-sm">
+            <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="border-b border-white/10 text-xs uppercase text-[#999999]">
                 <tr>
                   <th className="p-4">Full Name</th>

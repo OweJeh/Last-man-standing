@@ -30,7 +30,7 @@ export default async function DashboardEntriesPage() {
           No confirmed entries yet.
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
           {entries.map((e) => {
             const round = e.raffle_rounds as {
               id: string;
@@ -41,8 +41,8 @@ export default async function DashboardEntriesPage() {
 
             return (
               <Link key={e.id} href={`/dashboard/entries/${e.id}`}>
-                <Card className="bg-[#141414] border-white/10 hover:border-white/25 transition-colors p-5 flex items-center justify-between">
-                  <div className="space-y-1.5">
+                <Card className="bg-[#141414] border-white/10 hover:border-white/25 transition-colors p-5 flex items-center justify-between gap-3 h-full">
+                  <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-xs text-[#999999]">
                         {round?.round_code}

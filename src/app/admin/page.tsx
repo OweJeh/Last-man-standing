@@ -10,18 +10,56 @@ import { Card } from "@/components/ui/card";
 
 export const dynamic = "force-dynamic";
 
+/** Sum approved/consumed payment amounts in 1,000-row pages so totals stay exact past 1,000 rows. */
+async function sumConfirmedCollectionsPesewas(
+  supabase: ReturnType<typeof createAdminSupabaseClient>
+): Promise<number> {
+  const PAGE = 1000;
+  let offset = 0;
+  let total = 0;
+
+  while (true) {
+    const { data, error } = await supabase
+      .from("payment_submissions")
+      .select("amount_pesewas")
+      .in("status", ["approved", "consumed"])
+      .range(offset, offset + PAGE - 1);
+
+    if (error || !data || data.length === 0) break;
+    for (const row of data) {
+      total += row.amount_pesewas;
+    }
+    if (data.length < PAGE) break;
+    offset += PAGE;
+  }
+
+  return total;
+}
+
 export default async function AdminOverviewPage() {
   await requireAdmin();
   const supabase = createAdminSupabaseClient();
 
   const [
     { data: roundsData },
-    { data: paymentsData },
+    { count: pendingCount },
+    { count: approvedCount },
+    totalCollections,
     { count: totalEntries },
     { data: recentAudit },
   ] = await Promise.all([
-    supabase.from("raffle_rounds").select("*"),
-    supabase.from("payment_submissions").select("amount_pesewas, status"),
+    supabase
+      .from("raffle_rounds")
+      .select("id, status, prize_pool_pesewas, owner_profit_pesewas"),
+    supabase
+      .from("payment_submissions")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending"),
+    supabase
+      .from("payment_submissions")
+      .select("id", { count: "exact", head: true })
+      .in("status", ["approved", "consumed"]),
+    sumConfirmedCollectionsPesewas(supabase),
     supabase.from("entries").select("id", { count: "exact", head: true }),
     supabase
       .from("audit_logs")
@@ -31,16 +69,8 @@ export default async function AdminOverviewPage() {
   ]);
 
   const rounds = roundsData ?? [];
-  const payments = paymentsData ?? [];
-
-  const approvedOrConsumed = payments.filter(
-    (p) => p.status === "approved" || p.status === "consumed"
-  );
-  const pendingPayments = payments.filter((p) => p.status === "pending");
-  const totalCollections = approvedOrConsumed.reduce(
-    (sum, p) => sum + p.amount_pesewas,
-    0
-  );
+  const pendingPaymentsCount = pendingCount ?? 0;
+  const approvedOrConsumedCount = approvedCount ?? 0;
 
   const activeRaffles = rounds.filter((r) =>
     ["live", "full", "locked", "running"].includes(r.status)
@@ -71,7 +101,7 @@ export default async function AdminOverviewPage() {
             Live financial collections, payment queues, and competition operations.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {liveOrRunning && (
             <Link href={`/admin/raffles/${liveOrRunning.id}/control`}>
               <Button variant="secondary">
@@ -90,64 +120,64 @@ export default async function AdminOverviewPage() {
       </div>
 
       {/* Metrics Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="bg-[#141414] border-white/10 p-5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <Card className="bg-[#141414] border-white/10 p-4 sm:p-5 min-w-0">
           <span className="text-[11px] uppercase text-[#999999]">
             Confirmed Collections
           </span>
-          <p className="font-display text-2xl font-bold text-[#36B879] tabular-nums mt-1">
+          <p className="font-display text-xl sm:text-2xl font-bold text-[#36B879] tabular-nums mt-1 truncate">
             {formatGhs(totalCollections)}
           </p>
         </Card>
-        <Link href="/admin/payments" className="block">
-          <Card className="bg-[#141414] border-white/10 hover:border-[#EF3038]/50 transition-colors p-5">
+        <Link href="/admin/payments" className="block min-w-0">
+          <Card className="bg-[#141414] border-white/10 hover:border-[#EF3038]/50 transition-colors p-4 sm:p-5 h-full">
             <span className="text-[11px] uppercase text-[#999999]">Pending Payments</span>
-            <p className="font-display text-2xl font-bold text-[#EF3038] tabular-nums mt-1">
-              {pendingPayments.length}
+            <p className="font-display text-xl sm:text-2xl font-bold text-[#EF3038] tabular-nums mt-1">
+              {pendingPaymentsCount}
             </p>
           </Card>
         </Link>
-        <Link href="/admin/participants" className="block">
-          <Card className="bg-[#141414] border-white/10 hover:border-white/30 transition-colors p-5">
+        <Link href="/admin/participants" className="block min-w-0">
+          <Card className="bg-[#141414] border-white/10 hover:border-white/30 transition-colors p-4 sm:p-5 h-full">
             <span className="text-[11px] uppercase text-[#999999]">Confirmed Entries</span>
-            <p className="font-display text-2xl font-bold text-white tabular-nums mt-1">
+            <p className="font-display text-xl sm:text-2xl font-bold text-white tabular-nums mt-1">
               {totalEntries ?? 0}
             </p>
           </Card>
         </Link>
-        <Card className="bg-[#141414] border-white/10 p-5">
+        <Card className="bg-[#141414] border-white/10 p-4 sm:p-5 min-w-0">
           <span className="text-[11px] uppercase text-[#999999]">
             Approved Payments
           </span>
-          <p className="font-display text-2xl font-bold text-white tabular-nums mt-1">
-            {approvedOrConsumed.length}
+          <p className="font-display text-xl sm:text-2xl font-bold text-white tabular-nums mt-1">
+            {approvedOrConsumedCount}
           </p>
         </Card>
-        <Card className="bg-[#141414] border-white/10 p-5">
+        <Card className="bg-[#141414] border-white/10 p-4 sm:p-5 min-w-0">
           <span className="text-[11px] uppercase text-[#999999]">Active Raffles</span>
-          <p className="font-display text-2xl font-bold text-white tabular-nums mt-1">
+          <p className="font-display text-xl sm:text-2xl font-bold text-white tabular-nums mt-1">
             {activeRaffles.length}
           </p>
         </Card>
-        <Card className="bg-[#141414] border-white/10 p-5">
+        <Card className="bg-[#141414] border-white/10 p-4 sm:p-5 min-w-0">
           <span className="text-[11px] uppercase text-[#999999]">Completed Raffles</span>
-          <p className="font-display text-2xl font-bold text-white tabular-nums mt-1">
+          <p className="font-display text-xl sm:text-2xl font-bold text-white tabular-nums mt-1">
             {completedRaffles.length}
           </p>
         </Card>
-        <Card className="bg-[#141414] border-white/10 p-5">
+        <Card className="bg-[#141414] border-white/10 p-4 sm:p-5 min-w-0">
           <span className="text-[11px] uppercase text-[#999999]">
             Prize Obligations
           </span>
-          <p className="font-display text-2xl font-bold text-[#D8B66B] tabular-nums mt-1">
+          <p className="font-display text-xl sm:text-2xl font-bold text-[#D8B66B] tabular-nums mt-1 truncate">
             {formatGhs(totalPrizeObligations)}
           </p>
         </Card>
-        <Card className="bg-[#141414] border-white/10 p-5">
+        <Card className="bg-[#141414] border-white/10 p-4 sm:p-5 min-w-0">
           <span className="text-[11px] uppercase text-[#999999]">
             Realized Owner Profit
           </span>
-          <p className="font-display text-2xl font-bold text-white tabular-nums mt-1">
+          <p className="font-display text-xl sm:text-2xl font-bold text-white tabular-nums mt-1 truncate">
             {formatGhs(totalOwnerProfit)}
           </p>
         </Card>

@@ -14,7 +14,8 @@ export default async function AdminPayoutsPage() {
     .select(
       "*, raffle_rounds(round_code, name), profiles:user_id(full_name, phone, email)"
     )
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(500);
 
   return (
     <div className="space-y-6">

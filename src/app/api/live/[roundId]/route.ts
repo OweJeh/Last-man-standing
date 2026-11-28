@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export async function GET(
@@ -6,6 +7,9 @@ export async function GET(
   context: { params: Promise<{ roundId: string }> }
 ) {
   const { roundId } = await context.params;
+  if (!z.string().uuid().safeParse(roundId).success) {
+    return NextResponse.json({ error: "Invalid raffle ID" }, { status: 400 });
+  }
   const supabase = await createServerSupabaseClient();
 
   const {

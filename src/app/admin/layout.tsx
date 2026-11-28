@@ -16,9 +16,11 @@ export default async function AdminLayout({
     : (admin.email ?? "");
 
   return (
-    <div className="h-screen bg-[#080808] text-white flex flex-col md:flex-row overflow-hidden">
+    <div className="min-h-screen md:h-screen bg-[#080808] text-white flex flex-col md:flex-row md:overflow-hidden">
       <AdminSidebar adminName={admin.full_name} adminEmail={displayIdentifier} />
-      <main className="flex-1 overflow-y-auto p-5 sm:p-8 max-w-7xl">{children}</main>
+      <main className="flex-1 min-w-0 w-full md:overflow-y-auto p-4 sm:p-6 lg:p-8 xl:p-10">
+        {children}
+      </main>
     </div>
   );
 }

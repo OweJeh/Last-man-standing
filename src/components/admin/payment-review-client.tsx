@@ -130,76 +130,78 @@ export function PaymentReviewClient({
         </Card>
       ) : (
         <div className="space-y-3">
-          {(expanded ? filtered : filtered.slice(0, PAGE_SIZE)).map((p) => (
-            <Card key={p.id} className="bg-[#141414] border-white/10 p-5 space-y-3">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge
-                      variant={
-                        p.status === "approved"
-                          ? "success"
-                          : p.status === "rejected"
-                          ? "danger"
-                          : p.status === "consumed"
-                          ? "gold"
-                          : "default"
-                      }
-                    >
-                      {p.status.toUpperCase()}
-                    </Badge>
-                    <span className="font-mono text-xs text-white font-bold">
-                      Ref: {p.transaction_reference}
-                    </span>
-                    <span className="text-xs text-[#999999]">
-                      {p.raffle_rounds?.round_code}
-                    </span>
-                  </div>
-                  <p className="font-display text-lg font-bold">
-                    {p.sender_name || p.profiles?.full_name || "MoMo Sender"} ·{" "}
-                    {formatGhs(p.amount_pesewas)}
-                  </p>
-                  <p className="text-xs text-[#999999]">
-                    {p.momo_provider} · {p.sender_phone} · Account:{" "}
-                    {p.profiles?.full_name ?? "User"} · {formatDateTime(p.created_at)}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {p.status === "pending" && (
-                    <>
-                      <Input
-                        placeholder="Admin note (optional)"
-                        value={notesById[p.id] ?? ""}
-                        onChange={(e) =>
-                          setNotesById((prev) => ({ ...prev, [p.id]: e.target.value }))
+          <div className="grid grid-cols-1 2xl:grid-cols-2 gap-3">
+            {(expanded ? filtered : filtered.slice(0, PAGE_SIZE)).map((p) => (
+              <Card key={p.id} className="bg-[#141414] border-white/10 p-4 sm:p-5 space-y-3">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge
+                        variant={
+                          p.status === "approved"
+                            ? "success"
+                            : p.status === "rejected"
+                            ? "danger"
+                            : p.status === "consumed"
+                            ? "gold"
+                            : "default"
                         }
-                        className="h-9 w-44 text-xs"
-                      />
-                      <Button
-                        variant="success"
-                        size="sm"
-                        disabled={busyId === p.id}
-                        onClick={() => handleReview(p.id, "approve")}
                       >
-                        <Check className="h-3.5 w-3.5" />
-                        Approve
-                      </Button>
-                      <Button
-                        variant="danger"
-                        size="sm"
-                        disabled={busyId === p.id}
-                        onClick={() => handleReview(p.id, "reject")}
-                      >
-                        <X className="h-3.5 w-3.5" />
-                        Reject
-                      </Button>
-                    </>
-                  )}
+                        {p.status.toUpperCase()}
+                      </Badge>
+                      <span className="font-mono text-xs text-white font-bold break-all">
+                        Ref: {p.transaction_reference || "—"}
+                      </span>
+                      <span className="text-xs text-[#999999]">
+                        {p.raffle_rounds?.round_code}
+                      </span>
+                    </div>
+                    <p className="font-display text-lg font-bold truncate">
+                      {p.sender_name || p.profiles?.full_name || "MoMo Sender"} ·{" "}
+                      {formatGhs(p.amount_pesewas)}
+                    </p>
+                    <p className="text-xs text-[#999999] break-words">
+                      {p.momo_provider} · {p.sender_phone} · Account:{" "}
+                      {p.profiles?.full_name ?? "User"} · {formatDateTime(p.created_at)}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {p.status === "pending" && (
+                      <>
+                        <Input
+                          placeholder="Admin note (optional)"
+                          value={notesById[p.id] ?? ""}
+                          onChange={(e) =>
+                            setNotesById((prev) => ({ ...prev, [p.id]: e.target.value }))
+                          }
+                          className="h-9 w-full sm:w-44 text-xs"
+                        />
+                        <Button
+                          variant="success"
+                          size="sm"
+                          disabled={busyId === p.id}
+                          onClick={() => handleReview(p.id, "approve")}
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          Approve
+                        </Button>
+                        <Button
+                          variant="danger"
+                          size="sm"
+                          disabled={busyId === p.id}
+                          onClick={() => handleReview(p.id, "reject")}
+                        >
+                          <X className="h-3.5 w-3.5" />
+                          Reject
+                        </Button>
+                      </>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </Card>
-          ))}
+              </Card>
+            ))}
+          </div>
 
           {/* ── Show all / Collapse button — only when list exceeds PAGE_SIZE ── */}
           {filtered.length > PAGE_SIZE && (
