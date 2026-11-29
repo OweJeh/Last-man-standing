@@ -204,7 +204,7 @@ export function WinnerTrophyCard({
             {tier.rankLabel}
           </motion.span>
 
-          {/* Custom LMS Bold Trophy SVG */}
+          {/* Realistic 3D-Shaded LMS Trophy SVG with Logo Pattern */}
           <motion.div
             initial={{ opacity: 0, scale: 0.65, y: 24 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -212,114 +212,236 @@ export function WinnerTrophyCard({
             className="relative py-2"
           >
             <svg
-              viewBox="0 0 220 220"
-              className="h-48 w-48 sm:h-56 sm:w-56 drop-shadow-[0_14px_30px_rgba(0,0,0,0.75)]"
+              viewBox="0 0 260 270"
+              className="h-56 w-56 sm:h-64 sm:w-64 drop-shadow-[0_22px_38px_rgba(0,0,0,0.85)]"
               role="img"
               aria-label={`LMS ${tier.medalName} Trophy`}
             >
               <defs>
-                <linearGradient id={`trophy-grad-${position}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor={tier.cupGradientStart} />
-                  <stop offset="50%" stopColor={tier.cupGradientMid} />
-                  <stop offset="100%" stopColor={tier.cupGradientEnd} />
+                {/* Cylindrical 3D metallic sheen across the cup */}
+                <linearGradient id={`trophy-metal-${position}`} x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor={tier.cupGradientEnd} />
+                  <stop offset="16%" stopColor={tier.cupGradientMid} />
+                  <stop offset="30%" stopColor={tier.cupGradientStart} />
+                  <stop offset="44%" stopColor="#FFFFFF" stopOpacity="0.95" />
+                  <stop offset="56%" stopColor={tier.cupGradientStart} />
+                  <stop offset="78%" stopColor={tier.cupGradientMid} />
+                  <stop offset="92%" stopColor={tier.cupGradientEnd} />
+                  <stop offset="100%" stopColor={tier.cupGradientMid} />
                 </linearGradient>
-                <linearGradient id={`trophy-base-${position}`} x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stopColor="#2A2A2E" />
-                  <stop offset="100%" stopColor="#121215" />
+
+                {/* Vertical depth shading overlay */}
+                <linearGradient id={`trophy-depth-${position}`} x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.22" />
+                  <stop offset="45%" stopColor="#000000" stopOpacity="0" />
+                  <stop offset="100%" stopColor="#000000" stopOpacity="0.48" />
                 </linearGradient>
+
+                {/* Inner bowl shadow */}
+                <linearGradient id={`trophy-bowl-${position}`} x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stopColor="#080808" />
+                  <stop offset="65%" stopColor={tier.cupGradientEnd} />
+                  <stop offset="100%" stopColor={tier.cupGradientMid} />
+                </linearGradient>
+
+                {/* Pedestal marble/obsidian gradient */}
+                <linearGradient id={`trophy-base-${position}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#26262B" />
+                  <stop offset="50%" stopColor="#141418" />
+                  <stop offset="100%" stopColor="#09090B" />
+                </linearGradient>
+
+                {/* LMS 2x2 Grid Logo Pattern etched onto the cup */}
+                <pattern
+                  id={`lms-logo-pattern-${position}`}
+                  width="18"
+                  height="18"
+                  patternUnits="userSpaceOnUse"
+                  patternTransform="rotate(-12)"
+                >
+                  <rect x="2" y="2" width="5.5" height="5.5" rx="1" fill="#FFFFFF" fillOpacity="0.14" />
+                  <rect x="9" y="2" width="5.5" height="5.5" rx="1" fill="#000000" fillOpacity="0.14" />
+                  <rect x="2" y="9" width="5.5" height="5.5" rx="1" fill="#000000" fillOpacity="0.14" />
+                  <rect x="9" y="9" width="5.5" height="5.5" rx="1" fill="#EF3038" fillOpacity="0.26" />
+                </pattern>
+
+                {/* Cup body clip path for pattern & specular sweep */}
+                <clipPath id={`cup-clip-${position}`}>
+                  <path d="M 64 46 L 196 46 L 182 126 C 176 156, 155 174, 130 174 C 105 174, 84 156, 78 126 Z" />
+                </clipPath>
               </defs>
 
-              {/* Left Handle */}
+              {/* Ambient Floor Shadow */}
+              <ellipse cx="130" cy="252" rx="74" ry="9" fill="#000000" opacity="0.65" />
+
+              {/* Left Sculpted Handle (outer + inner highlight) */}
               <path
-                d="M 55 48 C 24 48, 22 98, 58 106"
+                d="M 68 58 C 22 52, 18 118, 66 130 C 76 132, 82 128, 82 122"
                 fill="none"
-                stroke={`url(#trophy-grad-${position})`}
-                strokeWidth="10"
+                stroke={`url(#trophy-metal-${position})`}
+                strokeWidth="12"
                 strokeLinecap="round"
               />
-              {/* Right Handle */}
               <path
-                d="M 165 48 C 196 48, 198 98, 162 106"
+                d="M 66 56 C 28 52, 24 110, 64 124"
                 fill="none"
-                stroke={`url(#trophy-grad-${position})`}
-                strokeWidth="10"
+                stroke="#FFFFFF"
+                strokeOpacity="0.45"
+                strokeWidth="3"
                 strokeLinecap="round"
               />
+
+              {/* Right Sculpted Handle (outer + inner highlight) */}
+              <path
+                d="M 192 58 C 238 52, 242 118, 194 130 C 184 132, 178 128, 178 122"
+                fill="none"
+                stroke={`url(#trophy-metal-${position})`}
+                strokeWidth="12"
+                strokeLinecap="round"
+              />
+              <path
+                d="M 194 56 C 232 52, 236 110, 196 124"
+                fill="none"
+                stroke="#FFFFFF"
+                strokeOpacity="0.35"
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+
+              {/* Inner Bowl Opening (gives 3D depth at top) */}
+              <ellipse cx="130" cy="44" rx="68" ry="12" fill={`url(#trophy-bowl-${position})`} />
 
               {/* Main Cup Body */}
               <path
-                d="M 52 36 L 168 36 L 156 105 C 151 132, 132 146, 110 146 C 88 146, 69 132, 64 105 Z"
-                fill={`url(#trophy-grad-${position})`}
+                d="M 64 46 L 196 46 L 182 126 C 176 156, 155 174, 130 174 C 105 174, 84 156, 78 126 Z"
+                fill={`url(#trophy-metal-${position})`}
               />
 
-              {/* Cup Top Rim */}
-              <rect
-                x="46"
-                y="28"
-                width="128"
-                height="12"
-                rx="6"
-                fill={tier.rimColor}
+              {/* Etched LMS Logo Pattern inside Cup */}
+              <g clipPath={`url(#cup-clip-${position})`}>
+                <rect x="60" y="44" width="140" height="134" fill={`url(#lms-logo-pattern-${position})`} />
+                <rect x="60" y="44" width="140" height="134" fill={`url(#trophy-depth-${position})`} />
+                {/* Specular Vertical Light Ribbon */}
+                <path
+                  d="M 96 46 L 114 46 L 106 168 L 94 166 Z"
+                  fill="#FFFFFF"
+                  fillOpacity="0.22"
+                />
+              </g>
+
+              {/* Cup Top Lip / Beveled Rim */}
+              <ellipse
+                cx="130"
+                cy="44"
+                rx="71"
+                ry="11"
+                fill="none"
+                stroke={`url(#trophy-metal-${position})`}
+                strokeWidth="8"
+              />
+              <ellipse
+                cx="130"
+                cy="42"
+                rx="69"
+                ry="9"
+                fill="none"
+                stroke={tier.rimColor}
+                strokeOpacity="0.75"
+                strokeWidth="1.5"
               />
 
-              {/* Stem */}
-              <rect
-                x="98"
-                y="144"
-                width="24"
-                height="26"
-                rx="4"
-                fill={`url(#trophy-grad-${position})`}
+              {/* Engraved Center Crest Medallion with LMS 2x2 Logo */}
+              <circle
+                cx="130"
+                cy="104"
+                r="30"
+                fill="#0D0D0F"
+                fillOpacity="0.88"
+                stroke={tier.cupGradientStart}
+                strokeWidth="2.5"
               />
-
-              {/* Base Collar */}
-              <rect
-                x="78"
-                y="166"
-                width="64"
-                height="12"
-                rx="5"
-                fill={`url(#trophy-grad-${position})`}
-              />
-
-              {/* Pedestal Base */}
-              <rect
-                x="56"
-                y="178"
-                width="108"
-                height="28"
-                rx="6"
-                fill={`url(#trophy-base-${position})`}
+              <circle
+                cx="130"
+                cy="104"
+                r="25"
+                fill="none"
                 stroke={tier.cupGradientMid}
-                strokeWidth="2"
+                strokeOpacity="0.55"
+                strokeWidth="1"
+                strokeDasharray="3 2"
               />
-
-              {/* Bold LMS engraved on the Trophy Cup */}
+              {/* 2x2 LMS Grid Mark inside Crest */}
+              <g transform="translate(119, 82)">
+                <rect x="0" y="0" width="9" height="9" rx="1.5" fill="#FFFFFF" />
+                <rect x="12" y="0" width="9" height="9" rx="1.5" fill="#303030" />
+                <rect x="0" y="12" width="9" height="9" rx="1.5" fill="#303030" />
+                <rect x="12" y="12" width="9" height="9" rx="1.5" fill="#EF3038" />
+              </g>
               <text
-                x="110"
-                y="96"
+                x="130"
+                y="121"
                 textAnchor="middle"
-                fill={tier.lmsTextColor}
-                fontSize="36"
+                fill={tier.cupGradientStart}
+                fontSize="12"
                 fontWeight="900"
-                letterSpacing="2"
+                letterSpacing="2.5"
                 style={{ fontFamily: "var(--font-space-grotesk), sans-serif" }}
               >
                 LMS
               </text>
 
-              {/* Rank Plaque on Base */}
+              {/* Decorative Stem Rings & Fluted Column */}
+              <ellipse cx="130" cy="175" rx="22" ry="6" fill={`url(#trophy-metal-${position})`} />
+              <path
+                d="M 116 177 L 144 177 L 139 204 L 121 204 Z"
+                fill={`url(#trophy-metal-${position})`}
+              />
+              <ellipse cx="130" cy="191" rx="18" ry="5" fill={tier.cupGradientStart} opacity="0.9" />
+              <ellipse cx="130" cy="204" rx="28" ry="7" fill={`url(#trophy-metal-${position})`} />
+
+              {/* Stepped Pedestal Base */}
+              <rect
+                x="78"
+                y="208"
+                width="104"
+                height="12"
+                rx="3"
+                fill={`url(#trophy-base-${position})`}
+                stroke={tier.cupGradientMid}
+                strokeWidth="1.5"
+              />
+              <rect
+                x="62"
+                y="220"
+                width="136"
+                height="30"
+                rx="5"
+                fill={`url(#trophy-base-${position})`}
+                stroke={tier.cupGradientMid}
+                strokeWidth="2"
+              />
+              {/* Metallic Nameplate with Rivets */}
+              <rect
+                x="76"
+                y="225"
+                width="108"
+                height="20"
+                rx="3"
+                fill={`url(#trophy-metal-${position})`}
+              />
+              <circle cx="82" cy="235" r="1.8" fill={tier.lmsTextColor} opacity="0.7" />
+              <circle cx="178" cy="235" r="1.8" fill={tier.lmsTextColor} opacity="0.7" />
               <text
-                x="110"
-                y="196"
+                x="130"
+                y="239"
                 textAnchor="middle"
-                fill={tier.cupGradientStart}
-                fontSize="12"
-                fontWeight="800"
-                letterSpacing="3"
+                fill={tier.lmsTextColor}
+                fontSize="10.5"
+                fontWeight="900"
+                letterSpacing="2.5"
                 style={{ fontFamily: "var(--font-space-grotesk), sans-serif" }}
               >
-                {tier.medalName}
+                {position === 1 ? "1ST · GOLD" : position === 2 ? "2ND · SILVER" : "3RD · BRONZE"}
               </text>
             </svg>
           </motion.div>

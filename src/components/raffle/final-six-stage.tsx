@@ -5,12 +5,14 @@ import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { playEliminationPulse, playScannerTick } from "@/lib/sound";
 import { WinnerRevealStage } from "./winner-reveal-stage";
+import { FinalSixWheel } from "./final-six-wheel";
 import type { PublicParticipant, StageResult, Winner } from "@/types/database";
 
 interface FinalSixStageProps {
   finalSixParticipants: PublicParticipant[];
   stage5Result: StageResult | null;
   winners?: Winner[];
+  mode?: "shuffler" | "wheel";
   soundEnabled: boolean;
   reducedMotion: boolean;
   compact?: boolean;
@@ -24,6 +26,7 @@ export function FinalSixStage({
   finalSixParticipants,
   stage5Result,
   winners = [],
+  mode = "shuffler",
   soundEnabled,
   reducedMotion,
   compact = false,
@@ -53,6 +56,40 @@ export function FinalSixStage({
 
   const hasStage5 = Boolean(stage5Result && stage5Result.elimination_sequence?.length >= 3);
   const stage5Id = stage5Result?.id ?? null;
+  const countdownTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  const startCountdownToPodium = () => {
+    onCompleteRef.current();
+    countdownTimersRef.current.forEach(clearTimeout);
+    countdownTimersRef.current = [];
+
+    const t1 = setTimeout(() => {
+      setPhase("countdown");
+      setCountdownText(null);
+    }, 1200);
+    const t2 = setTimeout(() => {
+      setCountdownText("3");
+      playScannerTick(soundEnabledRef.current);
+    }, 2800);
+    const t3 = setTimeout(() => {
+      setCountdownText("2");
+      playScannerTick(soundEnabledRef.current);
+    }, 3800);
+    const t4 = setTimeout(() => {
+      setCountdownText("1");
+      playScannerTick(soundEnabledRef.current);
+    }, 4800);
+    const t5 = setTimeout(() => {
+      setPhase("podium");
+    }, 5800);
+    countdownTimersRef.current.push(t1, t2, t3, t4, t5);
+  };
+
+  useEffect(() => {
+    return () => {
+      countdownTimersRef.current.forEach(clearTimeout);
+    };
+  }, []);
 
   useEffect(() => {
     if (initialImmediateRef.current) {
@@ -62,6 +99,10 @@ export function FinalSixStage({
     }
 
     if (!stage5Result || !hasStage5 || startedRef.current) return;
+    if (mode === "wheel" && !reducedMotion) {
+      startedRef.current = true;
+      return;
+    }
     startedRef.current = true;
 
     const seq = stage5Result.elimination_sequence;
@@ -275,6 +316,21 @@ export function FinalSixStage({
                 )}
               </AnimatePresence>
             </div>
+          </motion.div>
+        ) : mode === "wheel" && hasStage5 && !reducedMotion && stage5Result ? (
+          <motion.div
+            key="final-six-wheel"
+            initial={false}
+            exit={{ opacity: 0, scale: 0.96 }}
+            transition={{ duration: 0.45, ease: "easeInOut" }}
+          >
+            <FinalSixWheel
+              participants={finalSixParticipants}
+              eliminationSequence={stage5Result.elimination_sequence}
+              soundEnabled={soundEnabled}
+              compact={compact}
+              onEliminationsComplete={startCountdownToPodium}
+            />
           </motion.div>
         ) : (
           <motion.div

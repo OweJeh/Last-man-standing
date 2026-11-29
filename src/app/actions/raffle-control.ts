@@ -477,3 +477,30 @@ export async function updatePayoutStatusAction(
   }
 }
 
+export async function setFinalStageModeAction(
+  roundId: string,
+  mode: "shuffler" | "wheel"
+): Promise<ActionResult> {
+  try {
+    await assertAdminSession();
+    if (mode !== "shuffler" && mode !== "wheel") {
+      return { ok: false, error: "Invalid stage mode." };
+    }
+    const supabase = createAdminSupabaseClient();
+    const { error } = await supabase
+      .from("raffle_rounds")
+      .update({ final_stage_mode: mode })
+      .eq("id", roundId);
+
+    if (error) {
+      return { ok: false, error: "Failed to switch final stage mode. Ensure migration 0015 is applied." };
+    }
+
+    revalidatePath(`/admin/raffles/${roundId}/control`);
+    revalidatePath(`/live/${roundId}`);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Failed to update stage mode" };
+  }
+}
+

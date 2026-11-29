@@ -230,6 +230,15 @@ export function GridRandomiserArena({
         if (idx % 2 === 0 || seq.length <= 15) {
           playEliminationPulse(soundEnabledRef.current);
         }
+
+        // End immediately on the last elimination without continuing to hop
+        if (idx === seq.length - 1) {
+          pausedForLock = true;
+          clearInterval(hopTimer);
+          await wait(250);
+          break;
+        }
+
         pausedForLock = false;
 
         const restMs = Math.max(80, stepMs - lockMs);

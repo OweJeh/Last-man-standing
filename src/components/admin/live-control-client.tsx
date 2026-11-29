@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import {
   publishNextStageAction,
+  setFinalStageModeAction,
   startRaffleDrawAction,
 } from "@/app/actions/raffle-control";
 import { formatGhs } from "@/lib/money";
@@ -61,6 +62,15 @@ export function LiveControlClient({
   const [showEliminations, setShowEliminations] = useState(false);
   const [replayStage, setReplayStage] = useState<number | null>(null);
   const [replayKey, setReplayKey] = useState(0);
+  const [finalStageMode, setFinalStageMode] = useState<"shuffler" | "wheel">(
+    round.final_stage_mode ?? "shuffler"
+  );
+
+  useEffect(() => {
+    if (round.final_stage_mode) {
+      setFinalStageMode(round.final_stage_mode);
+    }
+  }, [round.final_stage_mode]);
 
   const totalStages = round.num_stages || 5;
   const finalPreStage = totalStages - 1;
@@ -139,6 +149,16 @@ export function LiveControlClient({
     setBusy(false);
     if (!res.ok) { setError(res.error || "Failed to publish next stage"); return; }
     router.refresh();
+  };
+
+  const handleModeChange = async (mode: "shuffler" | "wheel") => {
+    setFinalStageMode(mode);
+    if (isReplaying) return;
+    setError(null);
+    const res = await setFinalStageModeAction(round.id, mode);
+    if (!res.ok) {
+      setError(res.error || "Failed to update final stage mode");
+    }
   };
 
   const toggleMaximize = async () => {
@@ -246,6 +266,7 @@ export function LiveControlClient({
           initialEvents={events}
           replayStage={replayStage}
           replayKey={replayKey}
+          overrideFinalStageMode={finalStageMode}
         />
       </div>
 
@@ -272,6 +293,35 @@ export function LiveControlClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* Final Stage Mode Selector (Shuffler vs Wheel) */}
+          {(round.current_stage < totalStages || isReplaying) && (
+            <div className="inline-flex items-center rounded-md border border-white/15 bg-[#1a1a1a] p-0.5 text-[11px]">
+              <span className="px-2 text-[#999999] hidden sm:inline">Final 6:</span>
+              <button
+                type="button"
+                onClick={() => void handleModeChange("shuffler")}
+                className={`rounded px-2 py-1 font-semibold transition-colors ${
+                  finalStageMode === "shuffler"
+                    ? "bg-white text-[#080808]"
+                    : "text-[#999999] hover:text-white"
+                }`}
+              >
+                Shuffler
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleModeChange("wheel")}
+                className={`rounded px-2 py-1 font-semibold transition-colors ${
+                  finalStageMode === "wheel"
+                    ? "bg-[#EF3038] text-white"
+                    : "text-[#999999] hover:text-white"
+                }`}
+              >
+                Wheel
+              </button>
+            </div>
+          )}
+
           {/* Eliminations button — always in dock */}
           <Button
             type="button"

@@ -1,4 +1,5 @@
 import React from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Trophy } from "lucide-react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -8,6 +9,7 @@ import { formatDateTime } from "@/lib/utils";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { RaffleRound, StageResult, Winner } from "@/types/database";
 
@@ -35,7 +37,7 @@ export default async function WinnerDetailPage({
   const [{ data: winnersData }, { data: stagesData }] = await Promise.all([
     supabase
       .from("winners")
-      .select("id, round_id, position, display_name, assigned_number, prize_pesewas, created_at")
+      .select("id, round_id, user_id, position, display_name, assigned_number, prize_pesewas, created_at")
       .eq("round_id", roundId)
       .order("position", { ascending: true }),
     supabase
@@ -47,6 +49,7 @@ export default async function WinnerDetailPage({
 
   const winners = (winnersData ?? []) as Winner[];
   const stages = (stagesData ?? []) as StageResult[];
+  const isMyWin = Boolean(profile && winners.some((w) => w.user_id === profile.id));
 
   return (
     <div className="min-h-screen bg-[#080808] text-white flex flex-col">
@@ -67,6 +70,14 @@ export default async function WinnerDetailPage({
               </p>
             )}
           </div>
+          {isMyWin && (
+            <Link href={`/winners/trophy/${round.id}`}>
+              <Button variant="gold">
+                <Trophy className="h-4 w-4" />
+                View My Trophy
+              </Button>
+            </Link>
+          )}
         </div>
 
         {/* Podium */}

@@ -78,6 +78,23 @@ export default async function HomePage() {
     Winner & { raffle_rounds?: { name: string; round_code: string } | null }
   >;
 
+  let approvedPayments: Array<{ round_id: string; raffle_rounds?: { id: string; name: string; status: string } | null }> = [];
+  if (profile) {
+    const { data: apData } = await supabase
+      .from("payment_submissions")
+      .select("round_id, raffle_rounds(id, name, status)")
+      .eq("user_id", profile.id)
+      .eq("status", "approved")
+      .order("created_at", { ascending: false })
+      .limit(5);
+    approvedPayments = (apData ?? []) as unknown as typeof approvedPayments;
+  }
+  const claimablePayment =
+    approvedPayments.find((p) => p.raffle_rounds?.status === "live") ??
+    approvedPayments[0] ??
+    null;
+  const claimableRoundIds = new Set(approvedPayments.map((p) => p.round_id));
+
   return (
     <div className="min-h-screen bg-[#080808] text-white">
       <Navbar
@@ -123,12 +140,25 @@ export default async function HomePage() {
             </p>
 
             <div className="flex flex-col sm:flex-row gap-3.5 pt-2">
-              <Link href={activeEntryRound ? `/raffles/${activeEntryRound.id}` : "/raffles"}>
-                <Button size="lg" className="w-full sm:w-auto">
-                  ENTER A RAFFLE
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
+              {claimablePayment ? (
+                <Link href={`/raffles/${claimablePayment.round_id}#number-grid`}>
+                  <Button variant="success" size="lg" className="w-full sm:w-auto shadow-[0_0_25px_rgba(54,184,121,0.35)]">
+                    <CheckCircle2 className="h-4 w-4" />
+                    CLAIM YOUR NUMBER
+                    {claimablePayment.raffle_rounds?.name
+                      ? ` · ${claimablePayment.raffle_rounds.name}`
+                      : ""}
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+              ) : (
+                <Link href={activeEntryRound ? `/raffles/${activeEntryRound.id}` : "/raffles"}>
+                  <Button size="lg" className="w-full sm:w-auto">
+                    ENTER A RAFFLE
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+              )}
               <Link href={liveOrRunning ? `/live/${liveOrRunning.id}` : "/raffles"}>
                 <Button variant="secondary" size="lg" className="w-full sm:w-auto">
                   <Radio className="h-4 w-4 text-[#EF3038]" />
@@ -253,12 +283,27 @@ export default async function HomePage() {
                       </div>
                     </div>
 
-                    <Link href={href} className="block">
+                    <Link
+                      href={
+                        claimableRoundIds.has(round.id) && round.status === "live"
+                          ? `${href}#number-grid`
+                          : href
+                      }
+                      className="block"
+                    >
                       <Button
-                        variant={round.status === "live" ? "primary" : "secondary"}
+                        variant={
+                          claimableRoundIds.has(round.id) && round.status === "live"
+                            ? "success"
+                            : round.status === "live"
+                            ? "primary"
+                            : "secondary"
+                        }
                         className="w-full"
                       >
-                        {round.status === "live"
+                        {claimableRoundIds.has(round.id) && round.status === "live"
+                          ? "Claim Your Number"
+                          : round.status === "live"
                           ? "Enter Competition"
                           : isRunning
                           ? "Watch Live Draw"

@@ -35,6 +35,7 @@ export interface RaffleRound {
   entry_fee_pesewas: number;
   participant_capacity: number;
   num_stages: number;
+  final_stage_mode?: "shuffler" | "wheel";
   gross_revenue_pesewas: number;
   owner_profit_pesewas: number;
   prize_pool_pesewas: number;

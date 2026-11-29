@@ -40,7 +40,7 @@ export async function GET(
   const { data: round } = await supabase
     .from("raffle_rounds")
     .select(
-      "id, round_code, name, description, entry_fee_pesewas, participant_capacity, num_stages, gross_revenue_pesewas, owner_profit_pesewas, prize_pool_pesewas, allocation_method, first_prize_pesewas, second_prize_pesewas, third_prize_pesewas, status, current_stage, confirmed_entries_count, started_at, completed_at"
+      "id, round_code, name, description, entry_fee_pesewas, participant_capacity, num_stages, final_stage_mode, gross_revenue_pesewas, owner_profit_pesewas, prize_pool_pesewas, allocation_method, first_prize_pesewas, second_prize_pesewas, third_prize_pesewas, status, current_stage, confirmed_entries_count, started_at, completed_at"
     )
     .eq("id", roundId)
     .in("status", ["published", "live", "full", "locked", "running", "completed", "archived"])

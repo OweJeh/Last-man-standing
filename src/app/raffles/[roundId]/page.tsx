@@ -163,7 +163,7 @@ export default async function RaffleDetailPage({
         </div>
 
         {/* Participant Entry Flow */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div id="number-grid" className="grid grid-cols-1 lg:grid-cols-12 gap-8 scroll-mt-20">
           <div className="lg:col-span-7 space-y-4">
             <h2 className="font-display text-xl font-bold">
               Number Grid (1–{round.participant_capacity})

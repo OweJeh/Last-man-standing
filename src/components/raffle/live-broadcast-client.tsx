@@ -43,6 +43,7 @@ interface LiveBroadcastClientProps {
   compact?: boolean;
   replayStage?: number | null;
   replayKey?: number;
+  overrideFinalStageMode?: "shuffler" | "wheel";
 }
 
 export function LiveBroadcastClient({
@@ -56,6 +57,7 @@ export function LiveBroadcastClient({
   compact = false,
   replayStage = null,
   replayKey = 0,
+  overrideFinalStageMode,
 }: LiveBroadcastClientProps) {
   const [round, setRound] = useState<RaffleRound>(initialRound);
   const [participants, setParticipants] = useState<PublicParticipant[]>(initialParticipants);
@@ -472,10 +474,11 @@ export function LiveBroadcastClient({
         {/* Main Arena: Pre-Final Grid OR Final Six -> Smooth Podium Transition */}
         {displayRound.current_stage >= totalStages && finalSixParticipants.length > 0 ? (
           <FinalSixStage
-            key={isReplaying ? `replay-f6-${replayKey}` : "live-f6"}
+            key={isReplaying ? `replay-f6-${replayKey}-${overrideFinalStageMode ?? displayRound.final_stage_mode ?? "shuffler"}` : `live-f6-${displayRound.final_stage_mode ?? "shuffler"}`}
             finalSixParticipants={finalSixParticipants}
             stage5Result={finalStageResult}
             winners={displayWinners}
+            mode={overrideFinalStageMode ?? displayRound.final_stage_mode ?? "shuffler"}
             soundEnabled={soundEnabled}
             reducedMotion={reducedMotion}
             compact={compact}

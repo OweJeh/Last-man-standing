@@ -4,6 +4,7 @@ import "./globals.css";
 import { ToastProvider } from "@/components/ui/toast";
 import { SplashWrapper } from "@/components/brand/splash-wrapper";
 import { PwaRegister } from "@/components/brand/pwa-register";
+import { PaymentApprovalWatcher } from "@/components/raffle/payment-approval-watcher";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -83,6 +84,7 @@ export default function RootLayout({
         <ToastProvider>
           <SplashWrapper />
           <PwaRegister />
+          <PaymentApprovalWatcher />
           {children}
         </ToastProvider>
       </body>

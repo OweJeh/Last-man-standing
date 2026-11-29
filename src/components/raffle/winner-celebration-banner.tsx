@@ -71,12 +71,23 @@ export function WinnerCelebrationBanner({
 }: {
   win: WinnerCelebrationData | null;
 }) {
-  const [visible, setVisible] = useState(Boolean(win));
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     if (!win) {
       setVisible(false);
       return;
+    }
+
+    const storageKey = `lms_win_popup_seen_${win.id}`;
+    try {
+      if (window.localStorage.getItem(storageKey) === "1") {
+        setVisible(false);
+        return;
+      }
+      window.localStorage.setItem(storageKey, "1");
+    } catch {
+      // ignore storage errors
     }
 
     setVisible(true);
