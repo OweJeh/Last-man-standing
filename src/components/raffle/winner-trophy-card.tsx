@@ -35,7 +35,7 @@ const TROPHY_TIERS: Record<
   1: {
     rankLabel: "1ST PLACE · GOLD CHAMPION",
     medalName: "GOLD",
-    imageSrc: "/trophies/trophy-1st-gold.jpg",
+    imageSrc: "/trophies/trophy-1st-gold.png",
     borderClass: "border-[#D8B66B]/70 shadow-[0_0_90px_rgba(216,182,107,0.28)]",
     glowBg: "bg-[radial-gradient(circle_at_center,rgba(216,182,107,0.34),transparent_65%)]",
     badgeClass: "border-[#D8B66B]/60 bg-[#D8B66B]/20 text-[#FFF3C4]",
@@ -45,7 +45,7 @@ const TROPHY_TIERS: Record<
   2: {
     rankLabel: "2ND PLACE · SILVER WINNER",
     medalName: "SILVER",
-    imageSrc: "/trophies/trophy-2nd-silver.jpg",
+    imageSrc: "/trophies/trophy-2nd-silver.png",
     borderClass: "border-[#D1D5DB]/70 shadow-[0_0_80px_rgba(209,213,219,0.22)]",
     glowBg: "bg-[radial-gradient(circle_at_center,rgba(209,213,219,0.28),transparent_65%)]",
     badgeClass: "border-[#D1D5DB]/50 bg-[#D1D5DB]/15 text-[#F3F4F6]",
@@ -55,7 +55,7 @@ const TROPHY_TIERS: Record<
   3: {
     rankLabel: "3RD PLACE · BRONZE WINNER",
     medalName: "BRONZE",
-    imageSrc: "/trophies/trophy-3rd-bronze.jpg",
+    imageSrc: "/trophies/trophy-3rd-bronze.png",
     borderClass: "border-[#CD7F32]/70 shadow-[0_0_80px_rgba(205,127,50,0.24)]",
     glowBg: "bg-[radial-gradient(circle_at_center,rgba(205,127,50,0.28),transparent_65%)]",
     badgeClass: "border-[#CD7F32]/60 bg-[#CD7F32]/20 text-[#F4C493]",
@@ -195,17 +195,13 @@ export function WinnerTrophyCard({
             transition={{ type: "spring", stiffness: 170, damping: 16, delay: 0.15 }}
             className="relative py-1"
           >
-            <div className="relative mx-auto h-64 w-64 sm:h-72 sm:w-72 overflow-hidden rounded-2xl">
+            <div className="relative mx-auto h-64 w-64 sm:h-72 sm:w-72">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={tier.imageSrc}
                 alt={`Last Man Standing ${tier.medalName} Trophy`}
                 loading="eager"
                 className="h-full w-full object-contain drop-shadow-[0_22px_38px_rgba(0,0,0,0.85)]"
-                style={{
-                  maskImage: "radial-gradient(circle at center, black 62%, transparent 98%)",
-                  WebkitMaskImage: "radial-gradient(circle at center, black 62%, transparent 98%)",
-                }}
               />
             </div>
           </motion.div>

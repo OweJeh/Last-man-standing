@@ -14,10 +14,12 @@ export const dynamic = "force-dynamic";
 
 export default async function WinnerTrophyPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ roundId: string }>;
+  searchParams: Promise<{ entry?: string; position?: string }>;
 }) {
-  const { roundId } = await params;
+  const [{ roundId }, query] = await Promise.all([params, searchParams]);
   if (!z.string().uuid().safeParse(roundId).success) {
     notFound();
   }
@@ -34,16 +36,30 @@ export default async function WinnerTrophyPage({
     notFound();
   }
 
-  const { data: myWin } = profile
-    ? await supabase
-        .from("winners")
-        .select("id, position, display_name, assigned_number, prize_pesewas")
-        .eq("round_id", roundId)
-        .eq("user_id", profile.id)
-        .order("position", { ascending: true })
-        .limit(1)
-        .maybeSingle()
-    : { data: null };
+  let myWin: {
+    id: string;
+    position: number;
+    display_name: string;
+    assigned_number: number;
+    prize_pesewas: number;
+  } | null = null;
+
+  if (profile) {
+    let q = supabase
+      .from("winners")
+      .select("id, position, display_name, assigned_number, prize_pesewas")
+      .eq("round_id", roundId)
+      .eq("user_id", profile.id);
+
+    if (query.entry && z.string().uuid().safeParse(query.entry).success) {
+      q = q.eq("entry_id", query.entry);
+    } else if (query.position && ["1", "2", "3"].includes(query.position)) {
+      q = q.eq("position", Number(query.position));
+    }
+
+    const { data } = await q.order("position", { ascending: true }).limit(1).maybeSingle();
+    myWin = data;
+  }
 
   if (!profile || !myWin) {
     return (

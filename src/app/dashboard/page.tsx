@@ -15,7 +15,7 @@ export default async function DashboardOverviewPage() {
   const user = await requireUser();
   const supabase = await createServerSupabaseClient();
 
-  const [{ data: entriesData }, { data: paymentsData }, { data: liveRound }] =
+  const [{ data: entriesData }, { data: paymentsData }, { data: liveRound }, { data: winsData }] =
     await Promise.all([
       supabase
         .from("entries")
@@ -36,10 +36,20 @@ export default async function DashboardOverviewPage() {
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle(),
+      supabase
+        .from("winners")
+        .select("entry_id, position")
+        .eq("user_id", user.id),
     ]);
 
   const entries = entriesData ?? [];
   const payments = paymentsData ?? [];
+  const winPosByEntryId = new Map<string, 1 | 2 | 3>();
+  for (const w of winsData ?? []) {
+    if (w.entry_id && (w.position === 1 || w.position === 2 || w.position === 3)) {
+      winPosByEntryId.set(w.entry_id, w.position);
+    }
+  }
 
   const aliveCount = entries.filter((e) => e.status === "alive").length;
   const eliminatedCount = entries.filter((e) => e.status === "eliminated").length;
@@ -181,14 +191,24 @@ export default async function DashboardOverviewPage() {
                     </p>
                   </Link>
                   <div className="flex items-center gap-2.5 shrink-0">
-                    {entry.status === "winner" && round?.id && (
-                      <Link href={`/winners/trophy/${round.id}`}>
-                        <Button variant="secondary" size="sm" className="border-[#D8B66B]/40 text-[#D8B66B]">
-                          <Trophy className="h-3.5 w-3.5" />
-                          Trophy
-                        </Button>
-                      </Link>
-                    )}
+                    {entry.status === "winner" && round?.id && (() => {
+                      const pos = winPosByEntryId.get(entry.id) ?? 1;
+                      const btnClass =
+                        pos === 1
+                          ? "border-[#D8B66B]/60 bg-[#D8B66B]/15 text-[#D8B66B] hover:bg-[#D8B66B]/25"
+                          : pos === 2
+                          ? "border-[#D1D5DB]/60 bg-[#D1D5DB]/15 text-[#E5E7EB] hover:bg-[#D1D5DB]/25"
+                          : "border-[#CD7F32]/60 bg-[#CD7F32]/15 text-[#E09B5B] hover:bg-[#CD7F32]/25";
+                      const label = pos === 1 ? "Gold" : pos === 2 ? "Silver" : "Bronze";
+                      return (
+                        <Link href={`/winners/trophy/${round.id}?entry=${entry.id}`}>
+                          <Button variant="secondary" size="sm" className={btnClass}>
+                            <Trophy className="h-3.5 w-3.5" />
+                            {label}
+                          </Button>
+                        </Link>
+                      );
+                    })()}
                     <Link href={`/dashboard/entries/${entry.id}`}>
                       <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-white text-[#080808] font-display text-2xl font-bold tabular-nums">
                         {entry.assigned_number}
