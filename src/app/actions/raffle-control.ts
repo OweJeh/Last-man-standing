@@ -169,7 +169,10 @@ export async function startRaffleDrawAction(roundId: string): Promise<ActionResu
   }
 }
 
-export async function publishNextStageAction(roundId: string): Promise<ActionResult> {
+export async function publishNextStageAction(
+  roundId: string,
+  finalStageMode?: "shuffler" | "wheel"
+): Promise<ActionResult> {
   try {
     const admin = await assertAdminSession();
     const supabase = createAdminSupabaseClient();
@@ -343,15 +346,25 @@ export async function publishNextStageAction(roundId: string): Promise<ActionRes
       const encryptionKey = getEncryptionKey();
       const revealedSeed = decryptSeed(drawPlan.encrypted_seed, encryptionKey);
 
+      const finalModeToLock =
+        finalStageMode === "wheel" || finalStageMode === "shuffler"
+          ? finalStageMode
+          : ((round.final_stage_mode as "shuffler" | "wheel" | undefined) ?? "shuffler");
+
+      const roundUpdate: Record<string, unknown> = {
+        current_stage: totalStages,
+        status: "completed",
+        revealed_seed: revealedSeed,
+        result_hash: drawPlan.result_hash,
+        completed_at: now,
+      };
+      if ("final_stage_mode" in round) {
+        roundUpdate.final_stage_mode = finalModeToLock;
+      }
+
       await supabase
         .from("raffle_rounds")
-        .update({
-          current_stage: totalStages,
-          status: "completed",
-          revealed_seed: revealedSeed,
-          result_hash: drawPlan.result_hash,
-          completed_at: now,
-        })
+        .update(roundUpdate)
         .eq("id", roundId);
 
       await supabase.from("raffle_events").insert({
@@ -487,6 +500,21 @@ export async function setFinalStageModeAction(
       return { ok: false, error: "Invalid stage mode." };
     }
     const supabase = createAdminSupabaseClient();
+    const { data: round } = await supabase
+      .from("raffle_rounds")
+      .select("current_stage, num_stages, status")
+      .eq("id", roundId)
+      .single();
+
+    if (!round) {
+      return { ok: false, error: "Raffle round not found." };
+    }
+
+    const totalStages = (round.num_stages as number | undefined) ?? 5;
+    if (round.current_stage >= totalStages || round.status === "completed" || round.status === "archived") {
+      return { ok: false, error: "Final stage has already started; mode is locked." };
+    }
+
     const { error } = await supabase
       .from("raffle_rounds")
       .update({ final_stage_mode: mode })

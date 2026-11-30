@@ -128,6 +128,7 @@ export function WinnerRevealStage({
 
     if (revealedStartedRef.current) return;
     revealedStartedRef.current = true;
+    let finished = false;
 
     const fire = confettiCanvasRef.current
       ? confetti.create(confettiCanvasRef.current, { resize: true, useWorker: false })
@@ -161,6 +162,7 @@ export function WinnerRevealStage({
     }, 4300);
 
     const t4 = setTimeout(() => {
+      finished = true;
       fire({
         particleCount: 70,
         spread: 110,
@@ -176,6 +178,9 @@ export function WinnerRevealStage({
       clearTimeout(t2);
       clearTimeout(t3);
       clearTimeout(t4);
+      if (!finished) {
+        revealedStartedRef.current = false;
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [winnersKey, reducedMotion]);

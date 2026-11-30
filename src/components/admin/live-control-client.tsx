@@ -145,7 +145,7 @@ export function LiveControlClient({
   const handleNextStage = async () => {
     setBusy(true);
     setError(null);
-    const res = await publishNextStageAction(round.id);
+    const res = await publishNextStageAction(round.id, finalStageMode);
     setBusy(false);
     if (!res.ok) { setError(res.error || "Failed to publish next stage"); return; }
     router.refresh();
@@ -293,12 +293,13 @@ export function LiveControlClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Final Stage Mode Selector (Shuffler vs Wheel) */}
-          {(round.current_stage < totalStages || isReplaying) && (
+          {/* Final Stage Mode Selector (Shuffler vs Wheel) — locked once final round starts */}
+          {round.current_stage < totalStages && !isCompleted ? (
             <div className="inline-flex items-center rounded-md border border-white/15 bg-[#1a1a1a] p-0.5 text-[11px]">
               <span className="px-2 text-[#999999] hidden sm:inline">Final 6:</span>
               <button
                 type="button"
+                disabled={busy}
                 onClick={() => void handleModeChange("shuffler")}
                 className={`rounded px-2 py-1 font-semibold transition-colors ${
                   finalStageMode === "shuffler"
@@ -310,6 +311,7 @@ export function LiveControlClient({
               </button>
               <button
                 type="button"
+                disabled={busy}
                 onClick={() => void handleModeChange("wheel")}
                 className={`rounded px-2 py-1 font-semibold transition-colors ${
                   finalStageMode === "wheel"
@@ -320,6 +322,10 @@ export function LiveControlClient({
                 Wheel
               </button>
             </div>
+          ) : (
+            <span className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-[#141414] px-2.5 py-1 text-[11px] font-semibold text-[#999999]">
+              Final 6: {finalStageMode === "wheel" ? "Wheel" : "Shuffler"} (Locked)
+            </span>
           )}
 
           {/* Eliminations button — always in dock */}

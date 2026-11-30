@@ -93,6 +93,9 @@ export function LiveBroadcastClient({
   const [finalSixDone, setFinalSixDone] = useState(
     initialRound.status === "completed" && initialWinners.length === 3
   );
+  const wasCompletedOnMountRef = useRef(
+    initialRound.status === "completed" && initialWinners.length === 3
+  );
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -136,9 +139,12 @@ export function LiveBroadcastClient({
   }, [round.id]);
 
   // Simultaneous Supabase Realtime sync (<100ms) with debounced state fetch & fallback polling
+  const isInitiallyFinished =
+    initialRound.status === "completed" || initialRound.status === "archived";
+
   useEffect(() => {
     if (replayStage !== null && replayStage !== undefined) return;
-    if (round.status === "completed" || round.status === "archived") return;
+    if (isInitiallyFinished) return;
 
     if (typeof navigator !== "undefined" && !navigator.onLine) {
       setNetworkState("poor");
@@ -247,7 +253,7 @@ export function LiveBroadcastClient({
       document.removeEventListener("visibilitychange", handleVisible);
       supabase.removeChannel(channel);
     };
-  }, [round.id, round.status, replayStage, syncFullState]);
+  }, [round.id, isInitiallyFinished, replayStage, syncFullState]);
 
   const toggleFullscreen = async () => {
     if (!containerRef.current) return;
@@ -282,12 +288,10 @@ export function LiveBroadcastClient({
   useEffect(() => {
     if (isReplaying) {
       setFinalSixDone(false);
-    } else {
-      setFinalSixDone(
-        initialRound.status === "completed" && initialWinners.length === 3
-      );
+    } else if (wasCompletedOnMountRef.current) {
+      setFinalSixDone(true);
     }
-  }, [isReplaying, replayKey, initialRound.status, initialWinners.length]);
+  }, [isReplaying, replayKey]);
 
   const totalStages = round.num_stages || 5;
   const preFinalStageNum = totalStages - 1;

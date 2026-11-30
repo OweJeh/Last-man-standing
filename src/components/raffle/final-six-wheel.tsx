@@ -75,14 +75,23 @@ export function FinalSixWheel({
   const onDoneRef = useRef(onEliminationsComplete);
   onDoneRef.current = onEliminationsComplete;
   const startedRef = useRef(false);
+  const finishedRef = useRef(false);
+
+  const seqKey = eliminationSequence.slice(0, 3).join(",");
+  const seqRef = useRef(eliminationSequence);
+  seqRef.current = eliminationSequence;
 
   const initialRemaining = useMemo(
     () => [...participants].sort((a, b) => a.assigned_number - b.assigned_number),
-    [participants]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [participants.map((p) => p.assigned_number).join(",")]
   );
+  const initialRemainingRef = useRef(initialRemaining);
+  initialRemainingRef.current = initialRemaining;
 
   useEffect(() => {
-    if (startedRef.current || eliminationSequence.length < 3) return;
+    const seq = seqRef.current;
+    if (startedRef.current || finishedRef.current || seq.length < 3) return;
     startedRef.current = true;
 
     let cancelled = false;
@@ -157,7 +166,7 @@ export function FinalSixWheel({
       });
 
     const runAllSpins = async () => {
-      let pool = [...initialRemaining];
+      let pool = [...initialRemainingRef.current];
       let currentRot = 0;
 
       await wait(450);
@@ -165,7 +174,7 @@ export function FinalSixWheel({
 
       for (let step = 0; step < 3; step += 1) {
         if (cancelled) return;
-        const targetNum = eliminationSequence[step];
+        const targetNum = seqRef.current[step];
         const targetParticipant =
           pool.find((p) => p.assigned_number === targetNum) ?? pool[0];
 
@@ -198,6 +207,7 @@ export function FinalSixWheel({
       }
 
       if (cancelled) return;
+      finishedRef.current = true;
       onDoneRef.current();
     };
 
@@ -208,8 +218,11 @@ export function FinalSixWheel({
       if (rafId) cancelAnimationFrame(rafId);
       for (const id of timeouts) clearTimeout(id);
       timeouts.clear();
+      if (!finishedRef.current) {
+        startedRef.current = false;
+      }
     };
-  }, [eliminationSequence, initialRemaining]);
+  }, [seqKey]);
 
   const n = remaining.length;
   const sliceDeg = 360 / Math.max(1, n);

@@ -114,6 +114,7 @@ export function FinalSixStage({
     }
 
     let cancelled = false;
+    let finished = false;
     const timers: ReturnType<typeof setTimeout>[] = [];
 
     const runStep = (dropIdx: number, delayStart: number) => {
@@ -209,6 +210,7 @@ export function FinalSixStage({
     timers.push(
       setTimeout(() => {
         if (cancelled) return;
+        finished = true;
         setPhase("podium");
       }, 18700)
     );
@@ -216,9 +218,12 @@ export function FinalSixStage({
     return () => {
       cancelled = true;
       timers.forEach(clearTimeout);
+      if (!finished) {
+        startedRef.current = false;
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage5Id, hasStage5, reducedMotion]);
+  }, [stage5Id, hasStage5, reducedMotion, mode]);
 
   const isPodiumVisible = phase === "podium" && winners.length > 0;
   const isCountdown = phase === "countdown";

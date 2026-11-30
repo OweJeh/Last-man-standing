@@ -37,18 +37,24 @@ export async function GET(
     );
   }
 
-  const { data: round } = await supabase
+  const { data: roundRaw } = await supabase
     .from("raffle_rounds")
-    .select(
-      "id, round_code, name, description, entry_fee_pesewas, participant_capacity, num_stages, final_stage_mode, gross_revenue_pesewas, owner_profit_pesewas, prize_pool_pesewas, allocation_method, first_prize_pesewas, second_prize_pesewas, third_prize_pesewas, status, current_stage, confirmed_entries_count, started_at, completed_at"
-    )
+    .select("*")
     .eq("id", roundId)
     .in("status", ["published", "live", "full", "locked", "running", "completed", "archived"])
     .single();
 
-  if (!round) {
+  if (!roundRaw) {
     return NextResponse.json({ error: "Raffle not found" }, { status: 404 });
   }
+
+  // Strip sensitive/post-completion fields while round is still active
+  const isFinished = roundRaw.status === "completed" || roundRaw.status === "archived";
+  const round = {
+    ...roundRaw,
+    revealed_seed: isFinished ? roundRaw.revealed_seed : null,
+    result_hash: isFinished ? roundRaw.result_hash : null,
+  };
 
   const [{ data: participants }, { data: stageResults }, { data: winners }, { data: events }] =
     await Promise.all([
