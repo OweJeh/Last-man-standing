@@ -124,10 +124,10 @@ export function GridBackgroundAnimation({
   // Visible enough to read the grid & see the animation, tuned per page role
   const rootOpacity =
     intensity === "vibrant"
-      ? "opacity-[0.40]"
+      ? "opacity-[0.58]"
       : intensity === "medium"
-      ? "opacity-[0.28]"
-      : "opacity-[0.24]";
+      ? "opacity-[0.38]"
+      : "opacity-[0.33]";
 
   return (
     <div
@@ -139,7 +139,9 @@ export function GridBackgroundAnimation({
         className="absolute inset-0 z-10"
         style={{
           background:
-            "radial-gradient(ellipse at center, transparent 35%, #080808 88%)",
+            intensity === "vibrant"
+              ? "radial-gradient(ellipse at center, transparent 45%, #080808 94%)"
+              : "radial-gradient(ellipse at center, transparent 38%, #080808 90%)",
         }}
       />
 
@@ -156,29 +158,30 @@ export function GridBackgroundAnimation({
 
           // ── State → style mapping ────────────────────────────────────────
           let bg = "transparent";
-          let borderColor = "rgba(255,255,255,0.20)";
-          let textColor = "#4a4a4a";
+          let borderColor =
+            intensity === "vibrant" ? "rgba(255,255,255,0.28)" : "rgba(255,255,255,0.24)";
+          let textColor = intensity === "vibrant" ? "#777777" : "#626262";
           let boxShadow = "none";
 
           if (isEliminated) {
             bg = "rgba(0,0,0,0.55)";
-            borderColor = "rgba(255,255,255,0.06)";
-            textColor = "#202020";
+            borderColor = "rgba(255,255,255,0.07)";
+            textColor = "#242424";
           } else if (isLocked) {
-            bg = "rgba(255,255,255,0.42)";
+            bg = "rgba(255,255,255,0.50)";
+            borderColor = "rgba(239,48,56,0.98)";
+            textColor = "#ffffff";
+            boxShadow = "0 0 22px rgba(239,48,56,0.65)";
+          } else if (isScanning) {
+            bg = "rgba(239,48,56,0.55)";
             borderColor = "rgba(239,48,56,0.95)";
             textColor = "#ffffff";
             boxShadow = "0 0 18px rgba(239,48,56,0.55)";
-          } else if (isScanning) {
-            bg = "rgba(239,48,56,0.42)";
-            borderColor = "rgba(239,48,56,0.85)";
-            textColor = "#ffffff";
-            boxShadow = "0 0 14px rgba(239,48,56,0.4)";
           } else if (isTrail) {
-            const fade = Math.max(0.12, 0.35 - trailPos * 0.08);
+            const fade = Math.max(0.15, 0.42 - trailPos * 0.09);
             bg = `rgba(239,48,56,${fade.toFixed(2)})`;
-            borderColor = `rgba(239,48,56,${(fade + 0.2).toFixed(2)})`;
-            textColor = "#ff8a8a";
+            borderColor = `rgba(239,48,56,${(fade + 0.24).toFixed(2)})`;
+            textColor = "#ff9999";
           }
 
           return (

@@ -50,8 +50,8 @@ export default async function DashboardLayout({
 
   return (
     <div className="min-h-screen bg-[#080808] text-white flex flex-col md:flex-row">
-      <aside className="w-full md:w-64 md:sticky md:top-0 md:h-screen md:overflow-y-auto border-b md:border-b-0 md:border-r border-white/10 bg-[#111111] p-4 sm:p-5 flex flex-col justify-between shrink-0">
-        <div className="space-y-4 md:space-y-6">
+      <aside className="sticky top-0 z-40 w-full md:w-64 md:h-screen md:overflow-y-auto border-b md:border-b-0 md:border-r border-white/10 bg-[#111111]/95 backdrop-blur-md p-3 sm:p-4 md:p-5 flex flex-col justify-between shrink-0">
+        <div className="space-y-2.5 md:space-y-6">
           <div className="flex items-center justify-between gap-2">
             <Wordmark compact />
             <div className="flex items-center gap-1.5">
@@ -69,7 +69,7 @@ export default async function DashboardLayout({
             </div>
           </div>
 
-          <div className="rounded-lg border border-white/10 bg-[#181818] p-3">
+          <div className="hidden md:block rounded-lg border border-white/10 bg-[#181818] p-3">
             <p className="text-xs font-semibold text-white truncate">
               {profile?.full_name}
             </p>
